@@ -1,0 +1,9 @@
+[Unit]
+Description=Expense Tracker: encrypted database backup
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Root, so gcloud can use the VM's own service account for the optional upload.
+ExecStart=/opt/expense-tracker/deploy/backup.sh
+Nice=10

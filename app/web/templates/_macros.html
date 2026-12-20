@@ -1,0 +1,238 @@
+{# Shared pieces. Amounts are shown in soles; a USD purchase shows its dollars in parentheses. #}
+
+{% macro totals(tot) -%}
+  <span class="num">{{ tot.pen | money('PEN') }}</span>
+  {%- if tot.unconverted_usd %} <span class="extra">{{ t.unconverted.format(amount='{:,.2f}'.format(tot.unconverted_usd)) }}</span>{% endif %}
+{%- endmacro %}
+
+{# Money received shows as "+ S/ 200.00" in green; it isn't counted as spending. #}
+{% macro amount(tx) -%}
+  {%- set plus = '+ ' if tx.type == 'p2p_transfer_in' else '' -%}
+  <span class="tx-amount {% if tx.is_excluded %}off{% endif %} {% if plus %}in{% endif %}">
+    {%- if tx.currency == 'USD' and tx.pen_amount is not none %}
+      <span class="main">{{ plus }}{{ tx.pen_amount | money('PEN') }}</span>
+      <span class="orig">({{ tx.amount | money('USD') }})</span>
+    {%- elif tx.currency == 'USD' %}
+      <span class="main">{{ plus }}{{ tx.amount | money('USD') }}</span>
+      <span class="orig">{{ t.no_rate }}</span>
+    {%- else %}
+      <span class="main">{{ plus }}{{ tx.amount | money('PEN') }}</span>
+    {%- endif %}
+  </span>
+{%- endmacro %}
+
+{% macro avatar(tx, big=false) -%}
+  {%- set kind = 'neutral' if (tx.is_excluded or tx.counterparty_type == 'self') else 'person' if tx.counterparty_type == 'person' else '' -%}
+  <span class="avatar {{ kind }} {% if big %}big{% endif %}" aria-hidden="true">{{ tx.merchant | initial }}</span>
+{%- endmacro %}
+
+{% macro tags(tx) -%}
+  {%- if tx.type == 'p2p_transfer_in' %}<span class="tag in">{{ t.tag_income }}</span>{% endif -%}
+  {%- if tx.is_manual %}<span class="tag neutral">{{ t.tag_manual }}</span>{% endif -%}
+  {%- if tx.counterparty_type == 'person' %}<span class="tag blue">{{ t.tag_person }}</span>{% endif -%}
+  {%- if tx.counterparty_type == 'self' %}<span class="tag neutral">{{ t.tag_own }}</span>{% endif -%}
+  {%- if tx.is_excluded %}<span class="tag neutral">{{ t.tag_excluded }}</span>{% endif -%}
+{%- endmacro %}
+
+{# "••4321", or the payment method of a manual entry ("Efectivo") #}
+{% macro card_short(tx) -%}
+  {%- if tx.instrument_last4 %}••{{ tx.instrument_last4 }}{% elif tx.instrument_label %}{{ tx.instrument_label }}{% else %}{{ tx.source }}{% endif -%}
+{%- endmacro %}
+
+{# A bank's monogram in its colors, or an icon for "all" and for manual payment methods. #}
+{% macro bank_badge(b, big=false) -%}
+  <span class="bank-badge {% if big %}big{% endif %} {% if b.logo %}logo{% elif b.text | length > 2 %}long{% endif %}" style="--b: {{ b.bg }}; --f: {{ b.fg }}" aria-hidden="true">
+  {%- if b.logo %}<img src="{{ b.logo }}" alt="" loading="lazy">
+  {%- elif b.text %}{{ b.text }}
+  {%- else %}<svg viewBox="0 0 24 24">
+    {%- if b.icon == 'all' %}<rect x="3" y="8" width="14" height="11" rx="2"/><path d="M7 5h12a2 2 0 0 1 2 2v8"/>
+    {%- elif b.icon == 'cash' %}<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>
+    {%- elif b.icon == 'phone' %}<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>
+    {%- elif b.icon == 'card' %}<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/>
+    {%- else %}<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>
+    {%- endif %}</svg>
+  {%- endif -%}
+  </span>
+{%- endmacro %}
+
+{# `note`: what the movement is linked to ("Devolución de Cusco Imperial", "Te devolvieron S/ 65"). #}
+{% macro tx_row(tx, meta, note='') -%}
+  <a class="tx-row" href="/transactions/{{ tx.id }}" id="tx-{{ tx.id }}">
+    {{ avatar(tx) }}
+    <span class="tx-main">
+      <span class="tx-name"><strong>{{ tx.merchant }}</strong>{{ tags(tx) }}</span>
+      <span class="tx-meta">{{ meta }}</span>
+      {%- if note %}
+      <span class="tx-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg><span>{{ note }}</span></span>
+      {%- endif %}
+    </span>
+    {{ amount(tx) }}
+  </a>
+{%- endmacro %}
+
+{% macro sync_pill(label, running) -%}
+  <form method="post" action="/sync">
+    <button type="submit" class="pill {% if running %}running{% endif %}" title="{{ t.sync_now }}" aria-label="{{ t.sync_ago.format(ago=label) }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+      {{ t.syncing if running else label }}
+    </button>
+  </form>
+{%- endmacro %}
+
+{% macro steps(n, right='') -%}
+  <div class="steps">
+    <div class="labels"><span>{{ t.step_of.format(n=n) }}</span>{% if right %}<span>{{ right }}</span>{% endif %}</div>
+    <div class="track">{% for i in range(1, 4) %}<span class="{% if i <= n %}on{% endif %}"></span>{% endfor %}</div>
+  </div>
+{%- endmacro %}
+
+{% macro back_link(href, label) -%}
+  <a class="back" href="{{ href }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>{{ label }}</a>
+{%- endmacro %}
+
+{% macro warn_icon() -%}
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+{%- endmacro %}
+
+{% macro mail_icon() -%}
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+{%- endmacro %}
+
+{# One category limit: spent of the limit, a meter that turns amber/red, and (full) what's left. #}
+{% macro remove_x(line) -%}
+  <form method="post" action="/budget/limits/{{ line.category.id }}/remove" class="x-form">
+    <input type="hidden" name="next" value="budget">
+    <button type="submit" class="x-btn" aria-label="{{ t.budget_x_aria.format(category=(line.category.name | cat)) }}" title="{{ t.budget_remove_limit }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </form>
+{%- endmacro %}
+
+{% macro limit_row(line, full=false, removable=false) -%}
+  <div class="limit-row">
+    <div class="row-between">
+      <span>{{ line.category.name | cat }}</span>
+      <span class="limit-amounts">
+        <span class="num"><strong>{{ line.spent.pen | money('PEN') }}</strong> <span class="muted">{{ t.budget_of.format(amount=(line.limit | money('PEN'))) }}</span></span>
+        {% if removable %}{{ remove_x(line) }}{% endif %}
+      </span>
+    </div>
+    <div class="meter {{ line.progress.status if line.progress.status != 'ok' else '' }}">
+      <div style="width: {{ [line.progress.pct, 100] | min | round(1) }}%"></div>
+    </div>
+    {% if full %}
+      <span class="xs {{ 'over-text' if line.progress.status == 'over' else 'muted' }}">
+        {%- if line.progress.status == 'over' %}{{ t.budget_cat_over.format(amount=((0 - line.progress.left) | money('PEN'))) }}
+        {%- else %}{{ t.budget_cat_left.format(amount=(line.progress.left | money('PEN'))) }}{% endif -%}
+      </span>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{# Several limits added up as one row ("Otras 4 categorías"), for Inicio. #}
+{% macro other_row(o) -%}
+  <div class="limit-row">
+    <div class="row-between">
+      <span>{{ t.budget_other_n.format(n=o.n) }}</span>
+      <span class="num"><strong>{{ o.spent | money('PEN') }}</strong> <span class="muted">{{ t.budget_of.format(amount=(o.limit | money('PEN'))) }}</span></span>
+    </div>
+    <div class="meter {{ o.progress.status if o.progress.status != 'ok' else '' }}">
+      <div style="width: {{ [o.progress.pct, 100] | min | round(1) }}%"></div>
+    </div>
+  </div>
+{%- endmacro %}
+
+{# The running total of spending against the limit. `big` adds the limit label and day labels. #}
+{% macro spend_svg(c, tone, big=false, start='', end='', cap='') -%}
+  <svg class="spend-chart tone-{{ tone }}{% if big %} big{% endif %}" viewBox="0 0 {{ c.width }} {{ c.height }}" role="img" aria-label="{{ t.budget_chart_label }}">
+    <line class="base" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ c.bottom }}" y2="{{ c.bottom }}"/>
+    <line class="cap" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ c.limit_y }}" y2="{{ c.limit_y }}"/>
+    {% if c.ideal %}<polyline class="ideal" points="{{ c.ideal }}"/>{% endif %}
+    <polygon class="area" points="{{ c.area }}"/>
+    {% if c.projection %}<polyline class="proj" points="{{ c.projection }}"/>{% endif %}
+    <polyline class="actual" points="{{ c.actual }}"/>
+    <circle class="dot" cx="{{ c.today_x }}" cy="{{ c.today_y }}" r="{{ 4 if big else 3 }}"/>
+    {% if big %}
+      <text class="lbl" x="{{ c.right }}" y="{{ c.limit_y - 5 }}" text-anchor="end">{{ cap }}</text>
+      <text class="lbl" x="{{ c.left }}" y="{{ c.bottom + 13 }}">{{ start }}</text>
+      <text class="lbl" x="{{ c.right }}" y="{{ c.bottom + 13 }}" text-anchor="end">{{ end }}</text>
+    {% endif %}
+  </svg>
+{%- endmacro %}
+
+{# A category limit as a card: ring with the percentage, amounts, and its own little chart. #}
+{% macro limit_card(line) -%}
+  {%- set st = line.progress.status -%}
+  <article class="limit-card {{ st }}">
+    <div class="row-between">
+      <strong>{{ line.category.name | cat }}</strong>
+      {{ remove_x(line) }}
+    </div>
+    <div class="ring-row">
+      <svg class="ring" viewBox="0 0 72 72" role="img" aria-label="{{ line.progress.pct | round | int }}%">
+        <circle class="track" cx="36" cy="36" r="30" pathLength="100"/>
+        <circle class="value" cx="36" cy="36" r="30" pathLength="100" stroke-dasharray="{{ [line.progress.pct, 100] | min | round(1) }} 100" transform="rotate(-90 36 36)"/>
+        <text x="36" y="41" text-anchor="middle">{{ line.progress.pct | round | int }}%</text>
+      </svg>
+      <div class="stack-s" style="gap: 2px; min-width: 0">
+        <strong class="num">{{ line.spent.pen | money('PEN') }}</strong>
+        <span class="xs muted">{{ t.budget_of.format(amount=(line.limit | money('PEN'))) }}</span>
+        <span class="xs {{ 'over-text' if st == 'over' else 'muted' }}">
+          {%- if st == 'over' %}{{ t.budget_cat_over.format(amount=((0 - line.progress.left) | money('PEN'))) }}
+          {%- else %}{{ t.budget_cat_left.format(amount=(line.progress.left | money('PEN'))) }}{% endif -%}
+        </span>
+      </div>
+    </div>
+    {{ spend_svg(line.chart, st) }}
+  </article>
+{%- endmacro %}
+
+{# One number of the month, with a coloured icon. tone: ok | warn | over | neutral. #}
+{% macro metric(tone, label, value, sub, icon) -%}
+  <div class="metric {{ tone }}">
+    <span class="chip-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ icon | safe }}</svg></span>
+    <span class="k">{{ label }}</span>
+    <span class="v num">{{ value }}</span>
+    <span class="s">{{ sub }}</span>
+  </div>
+{%- endmacro %}
+
+{% macro budget_card(b, badges, detail=false) -%}
+  {%- set fc = b.forecast -%}
+  {%- set tone = 'over' if fc.status == 'over' else 'warn' if fc.status in ('high_pace', 'at_limit') else 'ok' -%}
+  <section class="card budget-card">
+    <div class="row-between">
+      <span class="budget-title">{{ b.title }}</span>
+      <span class="badge {{ tone if fc.status != 'early' else 'neutral' }}">{{ badges[fc.status] }}</span>
+    </div>
+    <div class="budget-spent">
+      <span class="big num">{{ b.spent.pen | money('PEN') }}</span>
+      <span class="of">{{ t.budget_of.format(amount=(fc.budget | money('PEN'))) }}</span>
+    </div>
+    <div class="stack-s" style="gap: 6px">
+      <div class="budget-bar {{ tone }}" role="img" aria-label="{{ fc.pct_spent | round | int }}%">
+        <div class="fill" style="width: {{ [fc.pct_spent, 100] | min | round(1) }}%"></div>
+        {% if fc.pct_projected is not none %}
+          <div class="mark" style="left: calc({{ [fc.pct_projected, 100] | min | round(1) }}% - 1px)"></div>
+        {% endif %}
+      </div>
+      <div class="row-between xs muted">
+        <span>{{ t.budget_day_of.format(n=fc.days_elapsed, total=fc.days_total) }}</span>
+        <span>{% if fc.projected is not none %}{{ t.budget_projection.format(amount=(fc.projected | money('PEN'))) }}{% else %}{{ t.budget_no_projection }}{% endif %}</span>
+      </div>
+    </div>
+    <p class="budget-msg">{{ b.message }}</p>
+    <div class="budget-stats">
+      <div class="budget-stat"><span class="k">{{ t.budget_per_day }}</span><span class="v num">{{ fc.safe_daily | soles0 }}</span></div>
+      <div class="budget-stat"><span class="k">{{ t.budget_days_left }}</span>
+        <span class="v">{% if fc.days_left == 0 %}{{ t.budget_last_day }}{% elif fc.days_left == 1 %}1 día{% else %}{{ fc.days_left }} días{% endif %}</span></div>
+    </div>
+    {% if b.spent.unconverted_usd %}<p class="xs muted">{{ t.budget_unconverted.format(amount='{:,.2f}'.format(b.spent.unconverted_usd)) }}</p>{% endif %}
+    {% if not detail %}
+      {% set shown, other = b.home_limits %}
+      {% if shown %}<div class="limit-list">{% for line in shown %}{{ limit_row(line) }}{% endfor %}{% if other %}{{ other_row(other) }}{% endif %}</div>{% endif %}
+      <a class="small strong" href="/budget">{{ t.budget_details }}</a>
+    {% endif %}
+  </section>
+{%- endmacro %}

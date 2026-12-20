@@ -1,0 +1,36 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-11-21T15:00:00Z"},
+  "title": "Gastos UI móvil",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 390, "h": 1520, "title": "Inicio", "is_interactive": true},
+    "Movimientos.dc.html": {"x": 470, "y": 0, "w": 390, "h": 1200, "title": "Movimientos", "is_interactive": true},
+    "Detalle.dc.html": {"x": 940, "y": 0, "w": 390, "h": 900, "title": "Detalle y categoría", "is_interactive": true},
+    "Presupuesto.dc.html": {"x": 1410, "y": 0, "w": 390, "h": 1000, "title": "Presupuesto", "is_interactive": true},
+    "Agregar.dc.html": {"x": 1880, "y": 0, "w": 390, "h": 960, "title": "Agregar gasto (+)", "is_interactive": true},
+    "Revisar.dc.html": {"x": 2350, "y": 0, "w": 390, "h": 1240, "title": "Revisar correo", "is_interactive": true},
+    "Conectar.dc.html": {"x": 0, "y": 1920, "w": 390, "h": 844, "title": "1. Conectar correo", "is_interactive": true},
+    "Proveedor.dc.html": {"x": 470, "y": 1920, "w": 390, "h": 900, "title": "1b. Gmail u Outlook", "is_interactive": true},
+    "Bancos.dc.html": {"x": 940, "y": 1920, "w": 390, "h": 900, "title": "2. Elegir bancos", "is_interactive": true},
+    "Confirmar.dc.html": {"x": 1410, "y": 1920, "w": 390, "h": 1000, "title": "3. Confirmar correo", "is_interactive": true}
+  },
+  "order": [
+    "Main.dc.html",
+    "Movimientos.dc.html",
+    "Detalle.dc.html",
+    "Presupuesto.dc.html",
+    "Agregar.dc.html",
+    "Revisar.dc.html",
+    "Conectar.dc.html",
+    "Proveedor.dc.html",
+    "Bancos.dc.html",
+    "Confirmar.dc.html"
+  ],
+  "notes": {
+    "uso": {"x": 0, "y": -300, "text": "Uso diario", "kind": "title1", "maxW": 2740},
+    "config": {"x": 0, "y": 1620, "text": "Configuración inicial", "kind": "title1", "maxW": 1800}
+  },
+  "designSystems": []
+}

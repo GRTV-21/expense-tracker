@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import steps, back_link, mail_icon %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+{{ back_link('/accounts/' ~ account.id ~ '/onboarding', t.back_plain) }}
+{{ steps(3, account.email) }}
+<div class="stack-s">
+  <h1>{{ t.confirm_title }}</h1>
+  <p class="lead">{{ t.samples_help }}</p>
+</div>
+
+<form method="post" action="/accounts/{{ account.id }}/rules" class="stack">
+  {% for s in samples %}
+  {% set tpl = s.template %}
+  <input type="hidden" name="template" value="{{ tpl.id }}">
+  <section class="stack-s" style="gap: 12px">
+    <h2>{{ tpl.bank }} · <span class="muted" style="font-weight: 500">{{ tpl.label }}</span></h2>
+    {% if not s.email %}
+      <div class="mail-card"><p class="muted">{{ t.not_found }}</p></div>
+    {% else %}
+      <div class="mail-card" aria-label="{{ t.we_found }}">
+        <div class="mail-from">
+          <span class="dot">{{ mail_icon() }}</span>
+          <span><span class="small strong">{{ s.email.sender }}</span><span class="xs muted">{{ s.email.subject }}</span></span>
+          <span class="xs muted">{{ s.email.received_at | day }}</span>
+        </div>
+        <pre class="mail-body">{% for line in s.lines %}{{ line }}
+{% endfor %}</pre>
+      </div>
+      <div class="divider-label">{{ t.what_we_understood }}</div>
+      {% if s.result %}
+        {% set tx = s.result.transaction %}
+        <dl class="kv strong-border">
+          <div><dt>{{ t.amount }}</dt><dd class="num" style="font-weight: 700; font-size: 16px">{{ tx.amount | money(tx.currency) }}</dd></div>
+          <div><dt>{{ t.merchant }}</dt><dd class="strong">{{ tx.merchant }}</dd></div>
+          <div><dt>{{ t.date }}</dt><dd>{{ tx.occurred_at | long_date }}</dd></div>
+          <div><dt>{{ t.card }}</dt><dd>{{ tx.instrument_label }}</dd></div>
+          <div><dt>{{ t.category }}</dt><dd>{{ tx.category | cat }}</dd></div>
+        </dl>
+      {% else %}
+        <div class="banner warn"><span>{{ t.parse_failed }}</span></div>
+      {% endif %}
+    {% endif %}
+    <div class="chips" role="radiogroup" aria-label="{{ tpl.label }}">
+      <input class="chip-input" type="radio" name="track_{{ tpl.id }}" value="yes" {% if s.checked %}checked{% endif %} id="yes-{{ tpl.id }}">
+      <label class="chip" for="yes-{{ tpl.id }}">{{ t.confirm_yes }}</label>
+      <input class="chip-input" type="radio" name="track_{{ tpl.id }}" value="no" {% if not s.checked %}checked{% endif %} id="no-{{ tpl.id }}">
+      <label class="chip" for="no-{{ tpl.id }}">{{ t.confirm_no }}</label>
+    </div>
+  </section>
+  {% endfor %}
+
+  <label class="field">{{ t.backfill }} ({{ t.days }})
+    <select name="backfill_days">
+      <option value="30">30</option><option value="60">60</option><option value="90" selected>90</option>
+    </select>
+  </label>
+  <p class="small muted">{{ t.confirm_note }}</p>
+  <button class="btn block" type="submit">{{ t.save_and_import }}</button>
+</form>
+{% endblock %}

@@ -1,0 +1,662 @@
+{% extends "base.html" %}
+{% block main_class %}narrow{% endblock %}
+{% macro error(name) -%}
+  <p class="field-error" id="err-{{ name }}" {% if not errors.get(name) %}hidden{% endif %}>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+    <span>{{ errors.get(name, '') }}</span></p>
+{%- endmacro %}
+{% block content %}
+{% set cur = values.get('currency', 'PEN') %}
+{% set kind = values.get('kind', 'expense') %}
+<form method="post" action="/transactions/manual" class="stack" id="add-form" novalidate
+      data-messages='{{ messages | tojson }}' data-quick='{{ quick | tojson }}'>
+  <div class="sheet-head">
+    <a href="/">{{ t.cancel }}</a>
+    {# The tabs below already say Gasto / Ingreso, so the title is only for screen readers. #}
+    <h1 class="sr-only" id="page-title" data-expense="{{ t.new_title }}" data-income="{{ t.new_title_income }}">{{ t.new_title_income if kind == 'income' else t.new_title }}</h1>
+    <span></span>
+  </div>
+
+  {# Gasto / Ingreso as two tabs with an underline, like the movements screens of other money apps. #}
+  <div class="kind-tabs" role="radiogroup" aria-label="{{ t.kind }}">
+    <input type="radio" name="kind" value="expense" id="kind-expense" {% if kind != 'income' %}checked{% endif %}>
+    <label for="kind-expense">{{ t.kind_expense }}</label>
+    <input type="radio" name="kind" value="income" id="kind-income" {% if kind == 'income' %}checked{% endif %}>
+    <label for="kind-income">{{ t.kind_income }}</label>
+  </div>
+
+  <div class="banner error" id="form-errors" role="alert" {% if not errors %}hidden{% endif %}>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+    <span>{{ summary }}</span>
+  </div>
+
+  <section class="card amount-card" {% if errors.get('amount') %}data-invalid{% endif %}>
+    {# The real field: two radios. The button and the link below just flip them. #}
+    <div class="sr-only" aria-hidden="true">
+      <input type="radio" name="currency" value="PEN" id="cur-pen" tabindex="-1" {% if cur != 'USD' %}checked{% endif %}>
+      <input type="radio" name="currency" value="USD" id="cur-usd" tabindex="-1" {% if cur == 'USD' %}checked{% endif %}>
+    </div>
+    <div class="amount-entry">
+      <button type="button" class="symbol cur-btn" id="symbol" aria-label="{{ t.currency }}">S/</button>
+      <input name="amount" inputmode="decimal" placeholder="0.00" required autocomplete="off" aria-label="{{ t.amount }}"
+             value="{{ values.get('amount', '') }}" aria-describedby="err-amount"
+             {% if errors.get('amount') %}aria-invalid="true"{% endif %} {% if not errors or errors.get('amount') %}autofocus{% endif %}>
+      {# Quick entry needs JavaScript: these two stay hidden until the script shows them. #}
+      <button class="mic" id="mic" type="button" hidden aria-pressed="false" aria-label="{{ t.quick_mic }}">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <button class="help-btn" id="quick-help" type="button" hidden aria-expanded="false" aria-controls="quick-tip"
+              aria-label="{{ t.quick_help_label }}">?</button>
+    </div>
+    <p class="quick-tip" id="quick-tip" role="tooltip" hidden>{{ t.quick_tip }}</p>
+    <div class="quick" id="quick" hidden>
+      <div class="quick-input">
+        <textarea id="quick-text" rows="2" maxlength="300" autocomplete="off" autocapitalize="sentences"
+                  enterkeyhint="done" spellcheck="false" placeholder="{{ t.quick_placeholder }}"
+                  aria-label="{{ t.quick_title }}" aria-describedby="quick-status"></textarea>
+      </div>
+      <p class="quick-status xs" id="quick-status" role="status" aria-live="polite"></p>
+      <p class="quick-status xs muted" id="quick-privacy" hidden>{{ t.quick_mic_privacy }}</p>
+      <div class="slots" id="slots" hidden></div>
+      <div class="chips" id="suggest" hidden></div>
+    </div>
+    <button type="button" class="linkish cur-hint" id="cur-hint" data-to-usd="{{ t.cur_to_usd }}" data-to-pen="{{ t.cur_to_pen }}">{{ t.cur_to_usd }}</button>
+    {{ error('amount') }}
+    <div class="convert" id="convert" hidden data-rate="{{ fx_rate or '' }}">
+      <strong id="converted">= S/ 0.00</strong>
+      <span>{{ t.fx_today.format(rate=fx_rate) if fx_rate else t.fx_unknown }}</span>
+    </div>
+  </section>
+
+  {# The real field is the hidden datetime-local `when`; the chips, date and time below just edit it. #}
+  <div class="field when-box" id="when-box" data-today="{{ now_local[:10] }}">
+    <span id="when-label">{{ t.when }}</span>
+    <div class="chips" id="when-chips" role="group" aria-labelledby="when-label">
+      {% for key, label in t.when_chips %}<button type="button" class="chip" data-back="{{ key }}">{{ label }}</button>{% endfor %}
+    </div>
+    <div class="when-row">
+      <input type="date" id="when-date" aria-label="{{ t.when_date }}" hidden>
+      <input type="time" id="when-time" aria-label="{{ t.time }}" required>
+    </div>
+    <input type="datetime-local" id="when" name="when" value="{{ values.get('when', now_local) }}" hidden
+           aria-describedby="err-when" {% if errors.get('when') %}aria-invalid="true"{% endif %}>
+    {{ error('when') }}
+  </div>
+
+  {# Not for income. The <select> is the real field (and the no-JavaScript one); the tiles (JS) just set it. #}
+  <section class="stack-s" id="category-section" {% if kind == 'income' %}hidden{% endif %}>
+    <label class="plain-label" for="category">{{ t.category }}</label>
+    <div class="field cat-list" id="cat-list">
+      <select id="category" name="category_id">
+        {% for c in categories %}
+          {% set picked = (values.get('category_id') == c.id) if values.get('category_id') else c.name == 'Other' %}
+          <option value="{{ c.id }}" data-icon="{{ c.name | cat_icon }}" {% if picked %}selected{% endif %}>{{ c.name | cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div id="cat-alt" hidden></div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="plain">{{ t.how_paid }}</h2>
+    <div class="chips" role="radiogroup" aria-label="{{ t.how_paid }}">
+      {% for m in t.pay_methods %}
+        {% set picked = (values.get('method') == m) if values.get('method') in t.pay_methods else loop.first %}
+        <input class="chip-input" type="radio" name="method" value="{{ m }}" id="pay-{{ loop.index }}" {% if picked %}checked{% endif %}>
+        <label class="chip" for="pay-{{ loop.index }}">{{ m }}</label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="field">
+    <label for="merchant">{{ t.what_for }}</label>
+    <input id="merchant" name="merchant" maxlength="100" placeholder="{{ t.what_for_placeholder }}"
+           value="{{ values.get('merchant', '') }}">
+  </div>
+
+  {# Income only, optional: link it to the expense it pays back. Pick a day, then one of that
+     day's expenses (loaded from /transactions/linkable). It can also be done later from the detail. #}
+  <section class="card refund-pick" id="refund-section" {% if kind != 'income' %}hidden{% endif %}
+           data-picked="{{ refund_picked.id if refund_picked else '' }}"
+           data-none="{{ t.refund_no_expenses }}" data-loading="{{ t.refund_loading }}"
+           {% if errors.get('refund') %}data-invalid{% endif %}>
+    <h2 class="plain">{{ t.refund_section }} <span class="muted xs">{{ t.refund_optional }}</span></h2>
+    <p class="xs muted">{{ t.refund_help }}</p>
+    <div class="refund-day">
+      <button type="button" class="day-step" id="refund-prev" aria-label="{{ t.refund_prev_day }}">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+      <input type="date" id="refund-day" name="refund_day" max="{{ now_local[:10] }}"
+             value="{{ values.get('refund_day', '') }}" aria-label="{{ t.refund_day }}">
+      <button type="button" class="day-step" id="refund-next" aria-label="{{ t.refund_next_day }}">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    <div class="refund-list" id="refund-list" role="radiogroup" aria-label="{{ t.refund_section }}">
+      <label class="refund-opt none"><input type="radio" name="refund_for_id" value="" {% if not refund_picked %}checked{% endif %}>
+        <span>{{ t.refund_none }}</span></label>
+      {% if refund_picked %}
+        <label class="refund-opt"><input type="radio" name="refund_for_id" value="{{ refund_picked.id }}" checked>
+          <span class="refund-main"><strong>{{ refund_picked.merchant }}</strong>
+            <span class="xs muted">{{ refund_picked.time }} · {{ refund_picked.card }}{% if refund_picked.left %} · {{ refund_picked.left }}{% endif %}</span></span>
+          <span class="num">{{ refund_picked.amount }}</span></label>
+      {% endif %}
+    </div>
+    <p class="xs muted" id="refund-status" role="status" aria-live="polite"></p>
+    {{ error('refund') }}
+  </section>
+
+  <button class="btn block" type="submit" id="save-btn"
+          data-expense="{{ t.save_expense }}" data-income="{{ t.save_income }}">{{ t.save_income if kind == 'income' else t.save_expense }}</button>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const form = document.getElementById("add-form");
+  const box = document.getElementById("convert");
+  const out = document.getElementById("converted");
+  const symbol = document.getElementById("symbol");
+  const curHint = document.getElementById("cur-hint");
+  const banner = document.getElementById("form-errors");
+  const msg = JSON.parse(form.dataset.messages);
+  const rate = parseFloat(box.dataset.rate);
+  const number = (v) => parseFloat(String(v).replace(/,/g, "")) || 0;
+
+  function update() {
+    const usd = form.currency.value === "USD";
+    symbol.textContent = usd ? "US$" : "S/";
+    curHint.textContent = usd ? curHint.dataset.toPen : curHint.dataset.toUsd;
+    box.hidden = !usd;
+    if (usd && rate) {
+      out.textContent = "= S/ " + (number(form.amount.value) * rate).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    out.hidden = !rate;
+  }
+
+  // What's wrong with each field, or "" when it's fine. Same rules as the server.
+  function problem(name) {
+    const v = form[name].value.trim();
+    if (name === "amount") return !v ? msg.amount_missing : (/\d/.test(v) && number(v) > 0 ? "" : msg.amount_bad);
+    if (name === "when") return v ? "" : msg.when_missing;
+    return "";
+  }
+
+  function mark(name, text) {
+    const err = document.getElementById("err-" + name);
+    err.hidden = !text;
+    err.querySelector("span").textContent = text;
+    form[name].setAttribute("aria-invalid", text ? "true" : "false");
+    if (name === "amount") form.querySelector(".amount-card").toggleAttribute("data-invalid", !!text);
+    if (name === "when") document.getElementById("when-box").toggleAttribute("data-invalid", !!text);
+  }
+
+  form.addEventListener("submit", function (e) {
+    const bad = ["amount", "when"].filter((name) => {
+      const text = problem(name);
+      mark(name, text);
+      return !!text;
+    });
+    if (!bad.length) return;
+    e.preventDefault();
+    const names = bad.map((n) => msg.names[n]);
+    const list = names.length > 1 ? names.slice(0, -1).join(", ") + " y " + names[names.length - 1] : names[0];
+    banner.querySelector("span").textContent = msg.summary.replace("{fields}", list);
+    banner.hidden = false;
+    banner.scrollIntoView({ block: "center", behavior: "smooth" });
+    (bad[0] === "when" ? document.getElementById("when-time") : form[bad[0]]).focus({ preventScroll: true });
+  });
+
+  // Clear a field's error as soon as it's fixed.
+  ["amount", "when"].forEach((name) => {
+    form[name].addEventListener("input", function () {
+      if (form[name].getAttribute("aria-invalid") === "true" && !problem(name)) {
+        mark(name, "");
+        if (!form.querySelector('[aria-invalid="true"]')) banner.hidden = true;
+      }
+    });
+  });
+
+  form.addEventListener("input", update);
+  form.addEventListener("change", update);
+  update();
+
+  // --- Quick entry: one phrase, spoken or typed, fills the fields above. The person still
+  // reviews everything and taps "Guardar gasto"; this code never submits the form. ---------
+  const quick = JSON.parse(form.dataset.quick);
+  const card = document.getElementById("quick");  // the phrase box, closed until the mic is tapped
+  const helpBtn = document.getElementById("quick-help");
+  const tip = document.getElementById("quick-tip");
+  const phrase = document.getElementById("quick-text");
+  const statusEl = document.getElementById("quick-status");
+  const slotsEl = document.getElementById("slots");
+  const suggestEl = document.getElementById("suggest");
+  const mic = document.getElementById("mic");
+  const EMPTY = { amount: null, currency: null, merchant: null, category_id: null, category_label: null,
+                  method: null, kind: null, when: null, when_key: null, when_label: null, notes: [] };
+
+  const checked = (name) => form.querySelector('input[name="' + name + '"]:checked');
+  const initial = {
+    currency: checked("currency").value,
+    kind: form.kind.value,
+    category: form.category_id.value,
+    method: checked("method") && checked("method").value,
+    when: form.when.value,
+  };
+
+  // Writing a field from code must look like typing to the fields' own listeners (symbol, converted
+  // amount, cleared red error), but must not count as the person editing it by hand.
+  let programmatic = false;
+  function fire(el, type) { programmatic = true; el.dispatchEvent(new Event(type, { bubbles: true })); programmatic = false; }
+  function setText(el, value) { el.value = value; fire(el, "input"); }
+  function setRadio(name, value) {
+    const el = form.querySelector('input[name="' + name + '"][value="' + value + '"]');
+    if (el && !el.checked) { el.checked = true; fire(el, "change"); }
+  }
+  function setSelect(field, value) {
+    if (field.value !== String(value)) { field.value = value; fire(field, "change"); }
+  }
+  const FIELDS = {
+    amount:   { key: (r) => r.amount,   set: (r) => setText(form.amount, r.amount),         reset: () => setText(form.amount, "") },
+    currency: { key: (r) => r.currency, set: (r) => setRadio("currency", r.currency),       reset: () => setRadio("currency", initial.currency) },
+    merchant: { key: (r) => r.merchant, set: (r) => setText(form.merchant, r.merchant),     reset: () => setText(form.merchant, "") },
+    kind:     { key: (r) => r.kind,     set: (r) => setRadio("kind", r.kind),               reset: () => setRadio("kind", initial.kind) },
+    category: { key: (r) => r.category_id && String(r.category_id), set: (r) => setSelect(form.category_id, r.category_id),
+                reset: () => setSelect(form.category_id, initial.category) },
+    method:   { key: (r) => r.method,   set: (r) => setRadio("method", r.method),           reset: () => initial.method && setRadio("method", initial.method) },
+    when:     { key: (r) => r.when_key, set: (r) => setText(form.when, r.when),             reset: () => setText(form.when, initial.when) },
+  };
+  const FIELD_OF_INPUT = { amount: "amount", currency: "currency", kind: "kind", merchant: "merchant", category_id: "category", method: "method", when: "when" };
+  const written = {};  // the phrase's value we last put in each field
+  const touched = {};  // the person changed this field by hand after that
+
+  ["input", "change"].forEach((type) => form.addEventListener(type, (e) => {
+    const field = !programmatic && FIELD_OF_INPUT[e.target.name];
+    if (field) { touched[field] = true; render(); }
+  }));
+
+  // A field is only rewritten when the phrase now says something different about it, so a hand
+  // edit survives until the person changes what they said. Something removed from the phrase
+  // goes back to the form's default.
+  function apply(r) {
+    for (const [name, f] of Object.entries(FIELDS)) {
+      const key = f.key(r);
+      if (key == null) {
+        if (written[name] != null && !touched[name]) f.reset();
+        written[name] = null;
+      } else if (key !== written[name]) {
+        f.set(r);
+        written[name] = key;
+        touched[name] = false;
+      }
+    }
+  }
+
+  // The four things an expense needs, as chips: filled from the phrase (or by hand), or missing.
+  let last = EMPTY, openSlot = null;
+  const currencySign = () => (form.currency.value === "USD" ? "US$" : "S/");
+  const handWhen = (v) => (v ? v.slice(8, 10) + "/" + v.slice(5, 7) + " " + v.slice(11, 16) : "");
+  const SLOT_TEXT = {
+    when: (r) => (touched.when ? handWhen(form.when.value) : r.when_label || ""),
+    amount: (r) => { const t = touched.amount ? form.amount.value.trim() : r.amount || ""; return t ? currencySign() + " " + t : ""; },
+    what: (r) => {
+      const m = touched.merchant ? form.merchant.value.trim() : r.merchant || "";
+      if (!m) return "";
+      if (form.kind.value === "income") return m;  // income has no category
+      const label = touched.category ? form.category_id.selectedOptions[0].textContent : r.category_label;
+      return label ? m + " · " + label : m;
+    },
+    method: (r) => (touched.method ? checked("method").value : r.method || ""),
+  };
+  const SLOT_ORDER = ["when", "amount", "method", "what"];
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function render() {
+    const typed = phrase.value.trim() !== "";
+    slotsEl.hidden = !typed;
+    if (!typed) { suggestEl.hidden = true; return; }
+    const texts = Object.fromEntries(SLOT_ORDER.map((n) => [n, SLOT_TEXT[n](last)]));
+    slotsEl.replaceChildren(...SLOT_ORDER.map((name) => {
+      const b = el("button", "slot" + (texts[name] ? " set" : ""));
+      b.type = "button";
+      b.dataset.slot = name;
+      b.append(el("span", "k", quick.slots[name]), el("span", "v", texts[name] || (name === "what" ? quick.optional : quick.missing)));
+      return b;
+    }));
+    // Suggestions for the slot the person tapped, else the first one still missing.
+    const missing = SLOT_ORDER.filter((n) => !texts[n] && n !== "what");
+    const current = openSlot && !texts[openSlot] ? openSlot : missing[0];
+    const options = (current && quick.suggest[current]) || [];
+    suggestEl.hidden = !options.length;
+    if (options.length) {
+      suggestEl.replaceChildren(el("span", "ask-q", quick.ask[current]), ...options.map(([label, insert]) => {
+        const b = el("button", "chip", label);
+        b.type = "button";
+        b.dataset.insert = insert;
+        return b;
+      }));
+      if (current === "when") {
+        const b = el("button", "chip", quick.pick_date);
+        b.type = "button";
+        b.dataset.focus = "when";
+        suggestEl.append(b);
+      }
+    }
+  }
+
+  function focusField(name) {
+    if (name === "method") {
+      checked("method").closest(".stack-s").scrollIntoView({ block: "center", behavior: "smooth" });
+    } else if (name === "when") {
+      document.getElementById("when-time").focus();
+    } else {
+      form[name === "what" ? "merchant" : name].focus();
+    }
+  }
+
+  slotsEl.addEventListener("click", (e) => {
+    const b = e.target.closest("button.slot");
+    if (!b) return;
+    const name = b.dataset.slot;
+    if (b.classList.contains("set") || name === "amount") { focusField(name); return; }
+    openSlot = name;
+    render();
+  });
+  suggestEl.addEventListener("click", (e) => {
+    const b = e.target.closest("button.chip");
+    if (!b) return;
+    if (b.dataset.focus) { focusField(b.dataset.focus); return; }
+    phrase.value = (phrase.value.trim() + " " + b.dataset.insert).trim();
+    openSlot = null;
+    parseNow();
+  });
+
+  // Ask the server to read the phrase (the rules live in Python, with their tests). POST, so the
+  // phrase never lands in a URL or an access log.
+  let timer = null, seq = 0, controller = null, idle = "";
+  function say(text, warn) { statusEl.textContent = text; statusEl.classList.toggle("warn", !!warn); }
+  const schedule = () => { clearTimeout(timer); timer = setTimeout(parseNow, 250); };
+
+  async function parseNow() {
+    clearTimeout(timer);
+    const mine = ++seq;
+    if (controller) controller.abort();
+    const value = phrase.value.trim();
+    if (!value) { last = EMPTY; apply(EMPTY); render(); say(idle); return; }
+    controller = new AbortController();
+    try {
+      const res = await fetch("/transactions/quick-parse", {
+        method: "POST", body: new URLSearchParams({ text: value }), credentials: "same-origin",
+        headers: { Accept: "application/json" }, signal: controller.signal,
+      });
+      if (!res.ok || !(res.headers.get("content-type") || "").includes("json")) throw new Error("not json");
+      const r = await res.json();
+      if (mine !== seq) return;
+      last = r;
+      apply(r);
+      render();
+      const understood = ["amount", "merchant", "when", "method"].some((k) => r[k]);
+      if (r.notes.length) say(r.notes.join(" "), true);
+      else say(understood ? quick.done : quick.nothing, !understood);
+    } catch (err) {
+      if (err.name !== "AbortError" && mine === seq) say(quick.failed, true);
+    }
+  }
+
+  phrase.addEventListener("input", schedule);
+  phrase.addEventListener("keydown", (e) => {  // Enter closes the keyboard; it never saves
+    if (e.key === "Enter") { e.preventDefault(); phrase.blur(); parseNow(); }
+  });
+
+  // Voice. Chrome (Android and desktop) has the Web Speech API. iPhone Safari has it too, but not
+  // in an app added to the home screen, so there the keyboard's own dictation mic is the way.
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // The mic is always there: with voice it opens the box and starts listening; without (iPhone, or a
+  // browser without the API) it opens the box and the keyboard, whose own mic does the dictation.
+  const voice = !!Recognition && !iOS;
+  mic.hidden = false;
+  helpBtn.hidden = false;
+  if (iOS) idle = quick.keyboard_hint;
+
+  let rec = null, listening = false, lang = "es-PE";
+  function listen(on) {
+    listening = on;
+    mic.setAttribute("aria-pressed", on ? "true" : "false");
+    mic.setAttribute("aria-label", on ? quick.mic_stop : quick.mic);
+    if (on) say(quick.listening);
+  }
+  function startListening() {
+    const base = phrase.value.trim();
+    rec = new Recognition();
+    rec.lang = lang;
+    rec.interimResults = true;
+    rec.continuous = false;
+    let failed = false, retry = false;
+    rec.onstart = () => listen(true);
+    rec.onresult = (e) => {
+      const heard = Array.from(e.results).map((r) => r[0].transcript).join(" ").trim();
+      phrase.value = (base ? base + " " : "") + heard;
+      schedule();
+    };
+    rec.onerror = (e) => {
+      if (e.error === "aborted") return;
+      if (e.error === "language-not-supported" && lang === "es-PE") { lang = "es-419"; retry = true; return; }
+      failed = true;
+      say(quick.mic_errors[e.error] || quick.mic_errors.generic, true);
+    };
+    rec.onend = () => {
+      listen(false);
+      if (retry) { startListening(); return; }
+      if (!failed) say(idle);
+      parseNow();
+    };
+    phrase.blur();
+    try { rec.start(); } catch (err) { say(quick.mic_errors.generic, true); }
+  }
+  function openBox() {
+    if (!card.hidden) return;
+    card.hidden = false;
+    document.getElementById("quick-privacy").hidden = !voice;
+    say(idle);
+  }
+  function closeBox() {
+    card.hidden = true;
+    phrase.blur();
+  }
+  // First tap opens the box (and listens). Tapping again with nothing in the box closes it; with
+  // text in it the box stays, and the mic adds more.
+  mic.addEventListener("click", () => {
+    const empty = phrase.value.trim() === "";
+    if (card.hidden) {
+      openBox();
+      if (voice) startListening(); else phrase.focus();
+    } else if (listening && rec) {
+      if (empty) { rec.abort(); closeBox(); } else rec.stop();
+    } else if (empty) {
+      closeBox();
+    } else if (voice) {
+      startListening();
+    } else {
+      phrase.focus();
+    }
+  });
+
+  // The "?": what this is for, in a line. On a computer it shows on hover; on a phone, on tap.
+  const hoverDevice = window.matchMedia && window.matchMedia("(hover: hover)").matches;
+  function showTip(on) {
+    tip.hidden = !on;
+    helpBtn.setAttribute("aria-expanded", on ? "true" : "false");
+  }
+  helpBtn.addEventListener("click", (e) => { e.stopPropagation(); showTip(hoverDevice ? true : tip.hidden); });
+  if (hoverDevice) {
+    helpBtn.addEventListener("mouseenter", () => showTip(true));
+    helpBtn.addEventListener("mouseleave", () => showTip(false));
+  }
+  document.addEventListener("click", () => showTip(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") showTip(false); });
+
+  // --- "¿Es una devolución?" (income only): a day, then that day's expenses as radios.
+  // Until the person moves the day, it follows the income's own date.
+  const refundDay = document.getElementById("refund-day");
+  const refundList = document.getElementById("refund-list");
+  const refundStatus = document.getElementById("refund-status");
+  let refundDayTouched = refundDay.value !== "";
+  let refundAsked = 0;
+  function refundDayDefault() {
+    if (refundDayTouched) return;
+    const d = form.when.value.slice(0, 10);
+    if (d && d !== refundDay.value) { refundDay.value = d; loadRefundDay(); }
+  }
+  function shiftDay(n) {
+    if (!refundDay.value) return;
+    const d = new Date(refundDay.value + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() + n);
+    const next = d.toISOString().slice(0, 10);
+    if (refundDay.max && next > refundDay.max) return;
+    refundDay.value = next;
+    refundDayTouched = true;
+    loadRefundDay();
+  }
+  function refundRow(o, checked) {
+    const label = el("label", "refund-opt");
+    const radio = el("input");
+    radio.type = "radio"; radio.name = "refund_for_id"; radio.value = o.id; radio.checked = checked;
+    radio.disabled = !o.left_cents;
+    const main = el("span", "refund-main");
+    main.append(el("strong", "", o.merchant), el("span", "xs muted", o.time + " · " + o.card + (o.left ? " · " + o.left : "")));
+    label.append(radio, main, el("span", "num", o.amount));
+    if (!o.left_cents) label.classList.add("off");
+    return label;
+  }
+  async function loadRefundDay() {
+    const day = refundDay.value;
+    const ask = ++refundAsked;
+    const picked = (refundList.querySelector("input:checked") || {}).value || refundSection.dataset.picked;
+    refundList.querySelectorAll(".refund-opt:not(.none)").forEach((n) => n.remove());
+    if (!day) { refundStatus.textContent = ""; return; }
+    refundStatus.textContent = refundSection.dataset.loading;
+    try {
+      const r = await fetch("/transactions/linkable?day=" + encodeURIComponent(day), { headers: { Accept: "application/json" } });
+      const data = await r.json();
+      if (ask !== refundAsked) return;  // a newer day was asked meanwhile
+      data.expenses.forEach((o) => refundList.append(refundRow(o, String(o.id) === String(picked))));
+      if (!refundList.querySelector("input:checked")) refundList.querySelector(".none input").checked = true;
+      refundStatus.textContent = data.expenses.length ? "" : refundSection.dataset.none;
+    } catch (err) {
+      if (ask === refundAsked) refundStatus.textContent = "";
+    }
+  }
+  document.getElementById("refund-prev").addEventListener("click", () => shiftDay(-1));
+  document.getElementById("refund-next").addEventListener("click", () => shiftDay(1));
+  refundDay.addEventListener("change", () => { refundDayTouched = true; loadRefundDay(); });
+  form.when.addEventListener("input", () => { if (form.kind.value === "income") refundDayDefault(); });
+  if (refundDay.value && form.kind.value === "income") loadRefundDay();
+
+  // --- Gasto / Ingreso: income isn't spending, so it has no category; titles and the button follow.
+  const catSection = document.getElementById("category-section");
+  const refundSection = document.getElementById("refund-section");
+  function applyKind() {
+    const income = form.kind.value === "income";
+    catSection.hidden = income;
+    refundSection.hidden = !income;
+    if (income) refundDayDefault();
+    document.querySelectorAll("[data-expense]").forEach((n) => { n.textContent = n.dataset[income ? "income" : "expense"]; });
+  }
+  form.addEventListener("change", (e) => { if (e.target.name === "kind") applyKind(); });
+  applyKind();
+
+  // --- Category: a grid of tiles. The <select> is the real field; the tiles just set it.
+  const select = form.category_id;
+  const listEl = document.getElementById("cat-list");
+  const alt = document.getElementById("cat-alt");
+  const options = Array.from(select.options).map((o) => ({ value: o.value, label: o.textContent, icon: o.dataset.icon }));
+  function syncCategory() {
+    alt.querySelectorAll("[data-value]").forEach((b) => b.classList.toggle("on", b.dataset.value === select.value));
+  }
+  alt.className = "pick-grid";
+  alt.append(...options.map((o) => {
+    const b = el("button", "cat-tile");
+    b.type = "button";
+    b.dataset.value = o.value;
+    b.append(el("span", "ico", o.icon), el("span", "lbl", o.label));
+    return b;
+  }));
+  alt.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-value]");
+    if (!b) return;
+    select.value = b.dataset.value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));  // a real change: the person's choice
+  });
+  select.addEventListener("change", syncCategory);
+  listEl.hidden = true;
+  alt.hidden = false;
+  syncCategory();
+
+  // --- Currency: tap the S/ (or US$) button, or the link under the amount, to switch.
+  function flipCurrency() {
+    const next = form.currency.value === "USD" ? "cur-pen" : "cur-usd";
+    const radio = document.getElementById(next);
+    radio.checked = true;
+    radio.dispatchEvent(new Event("change", { bubbles: true }));  // a real change: counts as the person's choice
+  }
+  symbol.addEventListener("click", flipCurrency);
+  curHint.addEventListener("click", flipCurrency);
+
+  // --- Date and time. The hidden datetime-local `when` is the real field. Chips cover the usual
+  // days; "Otra fecha" opens a date box. Days are counted from the server's Lima "today", not
+  // the phone's clock.
+  const whenBox = document.getElementById("when-box");
+  const whenInput = form.when;
+  const dateEl = document.getElementById("when-date");
+  const timeEl = document.getElementById("when-time");
+  const whenChips = document.getElementById("when-chips");
+  const today = whenBox.dataset.today;
+  let otherOpen = false;
+  function daysAgo(n) {
+    const d = new Date(today + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() - n);
+    return d.toISOString().slice(0, 10);
+  }
+  function showWhen() {
+    const v = whenInput.value;
+    dateEl.value = v.slice(0, 10);
+    timeEl.value = v.slice(11, 16);
+    const quickDay = ["0", "1", "2"].find((n) => daysAgo(Number(n)) === v.slice(0, 10));
+    const other = otherOpen || (v !== "" && quickDay === undefined);
+    dateEl.hidden = !other;
+    whenChips.querySelectorAll("[data-back]").forEach((b) => {
+      const on = b.dataset.back === "other" ? other : !other && b.dataset.back === quickDay;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.classList.toggle("on", on);
+    });
+  }
+  function fromParts() {
+    whenInput.value = dateEl.value && timeEl.value ? dateEl.value + "T" + timeEl.value : "";
+    whenInput.dispatchEvent(new Event("input", { bubbles: true }));  // the person edited it
+  }
+  whenChips.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-back]");
+    if (!b) return;
+    if (b.dataset.back === "other") {
+      otherOpen = true;
+      showWhen();
+      try { dateEl.showPicker(); } catch (err) { dateEl.focus(); }
+      return;
+    }
+    otherOpen = false;
+    dateEl.value = daysAgo(Number(b.dataset.back));
+    fromParts();
+  });
+  dateEl.addEventListener("input", fromParts);
+  timeEl.addEventListener("input", fromParts);
+  whenInput.addEventListener("input", showWhen);  // also when the phrase sets it
+  showWhen();
+})();
+</script>
+{% endblock %}

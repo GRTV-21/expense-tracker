@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% from "_macros.html" import back_link %}
+{% block main_class %}narrow{% endblock %}
+{% macro error(name) -%}
+  {%- if errors.get(name) %}
+  <p class="field-error" id="err-{{ name }}">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+    <span>{{ errors[name] }}</span></p>
+  {%- endif %}
+{%- endmacro %}
+{% block content %}
+{{ back_link("/budget", t.budget_title) }}
+<h1>{{ t.budget_settings_title }}</h1>
+
+{% if errors %}
+  <div class="banner error" role="alert">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+    <span>{{ t.budget_form_error }}</span>
+  </div>
+{% endif %}
+
+<form method="post" action="/budget/settings" class="stack" id="budget-form" novalidate>
+  <section class="card">
+    <label class="field">
+      {{ t.budget_total_label }}
+      <span class="money-field" {% if errors.get('total') %}data-invalid{% endif %}>
+        <span aria-hidden="true">S/</span>
+        <input type="text" name="total" inputmode="decimal" autocomplete="off" placeholder="2500.00"
+               value="{{ total_value }}" aria-describedby="err-total" {% if errors.get('total') %}aria-invalid="true"{% endif %}>
+      </span>
+      <span class="xs muted" style="font-weight: 400">{{ t.budget_total_help }}</span>
+    </label>
+    {{ error('total') }}
+    <label class="field">
+      {{ t.budget_start_label }}
+      <select name="start_day">
+        {% for n in range(1, 32) %}<option value="{{ n }}" {% if n == start_day %}selected{% endif %}>{{ t.budget_start_option.format(n=n) }}</option>{% endfor %}
+      </select>
+      <span class="xs muted" style="font-weight: 400">{{ t.budget_start_help }}</span>
+    </label>
+    <p class="xs muted">{{ t.budget_period_now.format(start=(period.start | day), end=(period.last_day | day)) }}</p>
+  </section>
+
+  <section class="card tight">
+    <div class="row-between base" style="margin-bottom: 4px">
+      <h2 class="plain strong">{{ t.budget_cats_title }}</h2>
+      <span class="xs muted">{{ t.budget_optional }}</span>
+    </div>
+
+    {% for line in (view.lines if view else []) %}
+      {% set key = 'limit_' ~ line.category.id %}
+      <div class="limit-row">
+        <div class="row-between">
+          <label for="{{ key }}">{{ line.category.name | cat }}</label>
+          <span class="limit-amounts">
+            <span class="muted">S/</span>
+            <input class="mini-input" id="{{ key }}" name="{{ key }}" type="text" inputmode="decimal" autocomplete="off"
+                   value="{{ values.get(key, '%.2f' % line.limit) }}" aria-label="{{ line.category.name | cat }}: {{ t.budget_new_limit }}"
+                   aria-describedby="err-{{ key }}" {% if errors.get(key) %}aria-invalid="true"{% endif %}>
+            <button type="submit" class="remove-btn" formaction="/budget/limits/{{ line.category.id }}/remove" formnovalidate
+                    aria-label="{{ t.budget_remove_limit }}: {{ line.category.name | cat }}">{{ t.budget_remove_limit }}</button>
+          </span>
+        </div>
+        {{ error(key) }}
+      </div>
+    {% else %}
+      <p class="small muted" style="padding: 6px 0 10px">{{ t.budget_cat_empty }}</p>
+    {% endfor %}
+    {% if view and view.total_limit and view.lines and view.limits_sum > view.total_limit %}
+      <p class="banner info xs" style="margin: 8px 0 4px">{{ t.budget_sum_note.format(sum=(view.limits_sum | money('PEN')), total=(view.total_limit | money('PEN'))) }}</p>
+    {% endif %}
+
+    <details class="add-limit" {% if errors.get('new_category') or errors.get('new_limit') %}open{% endif %}>
+      <summary>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ t.budget_add_limit }}
+      </summary>
+      <div class="stack-s" style="padding-bottom: 12px">
+        <label class="field">{{ t.budget_new_category }}
+          <select name="new_category" {% if errors.get('new_category') %}aria-invalid="true"{% endif %}>
+            <option value="">{{ t.budget_new_choose }}</option>
+            {% for c in choices %}<option value="{{ c.id }}" {% if values.get('new_category') == c.id | string %}selected{% endif %}>{{ c.name | cat }}</option>{% endfor %}
+          </select>
+        </label>
+        {{ error('new_category') }}
+        <label class="field">{{ t.budget_new_limit }}
+          <span class="money-field" {% if errors.get('new_limit') %}data-invalid{% endif %}>
+            <span aria-hidden="true">S/</span>
+            <input type="text" name="new_limit" inputmode="decimal" autocomplete="off" placeholder="600.00"
+                   value="{{ values.get('new_limit', '') }}" {% if errors.get('new_limit') %}aria-invalid="true"{% endif %}>
+          </span>
+        </label>
+        {{ error('new_limit') }}
+      </div>
+    </details>
+
+    <fieldset class="view-pick">
+      <legend>{{ t.budget_view_title }}</legend>
+      <div class="segmented">
+        <input type="radio" name="limits_view" id="lv-panel" value="panel" {% if limits_view != 'list' %}checked{% endif %}>
+        <label for="lv-panel">{{ t.budget_view_panel }}</label>
+        <input type="radio" name="limits_view" id="lv-list" value="list" {% if limits_view == 'list' %}checked{% endif %}>
+        <label for="lv-list">{{ t.budget_view_list }}</label>
+      </div>
+      <span class="xs muted">{{ t.budget_view_help }}</span>
+    </fieldset>
+  </section>
+
+  <section class="card">
+    <h2 class="plain strong">{{ t.budget_how_title }}</h2>
+    <p class="small muted how">{{ t.budget_how_what }}</p>
+    <p class="small muted how">{{ t.budget_how_installments }}</p>
+    <p class="small muted how">{{ t.budget_how_usd }}</p>
+  </section>
+
+  <button type="submit" class="btn block">{{ t.budget_save }}</button>
+  {% if view %}
+    <button type="submit" class="btn danger block" formaction="/budget/remove" formnovalidate
+            data-confirm="{{ t.budget_remove_confirm }}" onclick="return confirm(this.dataset.confirm)">{{ t.budget_remove_all }}</button>
+  {% endif %}
+</form>
+{% endblock %}

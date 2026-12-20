@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import back_link, mail_icon %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+{{ back_link('/transactions', t.movements_back) }}
+<div class="stack-s">
+  <span class="badge warn" style="align-self: flex-start">{{ t.filter_review.format(n=rows | length) }}</span>
+  <h1>{{ t.review_title }}</h1>
+  <p class="lead">{{ t.review_help }}</p>
+</div>
+{% for msg, account in rows %}
+  <section class="mail-card">
+    <div class="mail-from">
+      <span class="dot">{{ mail_icon() }}</span>
+      <span><span class="small strong">{{ msg.sender }}</span><span class="xs muted">{{ msg.subject }}</span></span>
+      <span class="xs muted">{{ msg.received_at | when }}</span>
+    </div>
+    <dl class="kv" style="padding: 0 4px; border: none">
+      <div><dt>{{ t.account }}</dt><dd>{{ account.email }}</dd></div>
+      <div><dt>{{ t.reason }}</dt><dd>{{ msg.error or t.no_parser }}</dd></div>
+    </dl>
+  </section>
+{% else %}
+  <section class="card"><p class="muted">{{ t.no_data }}</p></section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,57 @@
+# Runs on every push and pull request once the project is on GitHub.
+# 1. Unit and server tests (pytest).
+# 2. Browser tests (Playwright) against app/testing/server.py: five synthetic people,
+#    a fake mailbox, no Google, no secrets. Desktop, an Android phone and an iPhone.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: desktop
+            browser: chromium
+            device: ""
+          - name: android
+            browser: chromium
+            device: --device "Pixel 7"
+          - name: iphone
+            browser: webkit
+            device: --device "iPhone 14"
+    name: e2e (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev,e2e]"
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: pytest -m e2e -q --browser ${{ matrix.browser }} ${{ matrix.device }} --tracing retain-on-failure --output test-results
+      - name: Keep traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces-${{ matrix.name }}
+          path: test-results/
+          retention-days: 7

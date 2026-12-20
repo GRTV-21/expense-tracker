@@ -1,0 +1,34 @@
+[Unit]
+Description=Expense Tracker (FastAPI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=expense
+Group=expense
+WorkingDirectory=/opt/expense-tracker
+# Secrets (.env) are read by the app itself from the working directory.
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+# Listen on localhost only: Tailscale Funnel is the public door (no open ports needed).
+ExecStart=/opt/expense-tracker/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=5
+
+# 1 GB of RAM: if the app ever leaks, restart it instead of freezing the whole VM.
+MemoryMax=600M
+
+# Hardening: the app may only write to .local/ (database, session key).
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/expense-tracker/.local
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

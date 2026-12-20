@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Presupuesto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F6E5C}a:hover{color:#0A5446}
+</style>
+</helmet>
+<div style="width: 390px; height: 1000px; box-sizing: border-box; background: #F6F7F5; color: #15181E; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column;">
+
+  <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 14px; padding: 24px 16px;">
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 600;">Presupuesto</h1>
+
+    <section style="display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 20px; background: #FFFFFF; border: 1px solid #E8EAE6;">
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500;">
+        Monto mensual
+        <span style="display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 14px; border-radius: 14px; border: 1px solid #D5D9D3; background: #FFFFFF;">
+          <span style="font-size: 20px; font-weight: 600; color: #5B6270;">S/</span>
+          <input type="text" inputmode="decimal" value="2,500.00" style="flex-grow: 1; min-width: 0; border: none; outline: none; font: 600 22px 'Space Grotesk', Inter, sans-serif; color: #15181E; background: transparent;">
+        </span>
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500;">
+        El periodo empieza el día
+        <select style="height: 48px; padding: 0 12px; border-radius: 14px; border: 1px solid #D5D9D3; background: #FFFFFF; font: 15px Inter, sans-serif; color: #15181E;">
+          <option selected>1 de cada mes</option>
+          <option>15 de cada mes</option>
+          <option>30 de cada mes</option>
+        </select>
+        <span style="font-size: 12px; font-weight: 400; color: #5B6270;">Por ejemplo, el día que te pagan.</span>
+      </label>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 4px; padding: 18px 18px 8px 18px; border-radius: 20px; background: #FFFFFF; border: 1px solid #E8EAE6;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Por categoría</h2>
+        <span style="font-size: 12px; color: #5B6270;">Opcional</span>
+      </div>
+      <sc-for list="{{cats}}" as="c" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid #F0F1EE;">
+          <div style="display: flex; justify-content: space-between; font-size: 14px;">
+            <span>{{c.name}}</span>
+            <span style="font-variant-numeric: tabular-nums;"><strong>{{c.spent}}</strong> <span style="color: #5B6270;">de {{c.limit}}</span></span>
+          </div>
+          <div style="height: 8px; border-radius: 999px; background: #ECEEEA;">
+            <div style="height: 8px; border-radius: 999px; width: {{c.w}}; background: {{c.color}};"></div>
+          </div>
+        </div>
+      </sc-for>
+      <button style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0; border: none; background: transparent; color: #0F6E5C; font: 600 14px Inter, sans-serif;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        Agregar límite por categoría
+      </button>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px; padding: 18px; border-radius: 20px; background: #FFFFFF; border: 1px solid #E8EAE6;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Cómo contar</h2>
+      <fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 8px;">
+        <legend style="padding: 0; margin-bottom: 8px; font-size: 13px; color: #5B6270;">Compras en cuotas</legend>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #F0F1EE;">
+          <label style="display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border-radius: 9px; background: #FFFFFF; font-size: 13px; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.08);">
+            <input type="radio" name="cuotas" checked style="accent-color: #0F6E5C; margin: 0;"> Compra completa
+          </label>
+          <label style="display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border-radius: 9px; font-size: 13px; font-weight: 500; color: #3F4550;">
+            <input type="radio" name="cuotas" style="accent-color: #0F6E5C; margin: 0;"> Cada cuota
+          </label>
+        </div>
+      </fieldset>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <span style="font-size: 13px; color: #5B6270;">Gastos en dólares</span>
+        <p style="margin: 0; padding: 12px; border-radius: 12px; background: #F6F7F5; font-size: 13px; line-height: 1.45; color: #3F4550;">Se muestran en soles con el monto original al lado: <strong style="color: #15181E;">S/ 150.00 (US$ 40.00)</strong>. Usamos el tipo de cambio del día de la compra y queda fijo. Si el correo del banco ya trae el monto en soles, usamos ese.</p>
+      </div>
+    </section>
+
+    <button style="height: 52px; border-radius: 14px; border: none; background: #0F6E5C; color: #FFFFFF; font: 600 16px Inter, sans-serif;">Guardar presupuesto</button>
+  </div>
+
+  <nav aria-label="Navegación principal" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 8px 8px 20px 8px; background: #FFFFFF; border-top: 1px solid #E8EAE6;">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; color: #5B6270; text-decoration: none; font-size: 11px; font-weight: 500;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>
+      Inicio
+    </a>
+    <a href="Movimientos.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; color: #5B6270; text-decoration: none; font-size: 11px; font-weight: 500;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>
+      Movimientos
+    </a>
+    <div style="display: flex; justify-content: center;">
+      <a href="Agregar.dc.html" aria-label="Agregar gasto manual" style="width: 52px; height: 52px; border-radius: 18px; text-decoration: none; background: #0F6E5C; color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      </a>
+    </div>
+    <a href="Presupuesto.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; color: #0F6E5C; text-decoration: none; font-size: 11px; font-weight: 600;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>
+      Presupuesto
+    </a>
+    <a href="Conectar.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; color: #5B6270; text-decoration: none; font-size: 11px; font-weight: 500;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
+      Ajustes
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      cats: [
+        { name: 'Supermercado', spent: 'S/ 412', limit: 'S/ 600', w: '69%', color: '#0F6E5C' },
+        { name: 'Restaurantes y delivery', spent: 'S/ 318', limit: 'S/ 350', w: '91%', color: '#B45309' },
+        { name: 'Transporte', spent: 'S/ 197', limit: 'S/ 250', w: '79%', color: '#0F6E5C' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

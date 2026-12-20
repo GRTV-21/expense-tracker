@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inicio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F6E5C}a:hover{color:#0A5446}
+</style>
+</helmet>
+<div style="width: 390px; height: 1520px; box-sizing: border-box; background: #F6F7F5; color: #15181E; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column;">
+
+  <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 16px; padding: 24px 16px 24px 16px;">
+
+    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <span style="font-size: 13px; color: #5B6270;">Sábado 21 de noviembre</span>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -0.01em;">Hola, Gustavo</h1>
+      </div>
+      <button aria-label="Sincronizar ahora" style="display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border: 1px solid #E1E4E0; border-radius: 999px; background: #FFFFFF; color: #15181E; font: 500 13px Inter, sans-serif;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path><path d="M21 3v5h-5"></path></svg>
+        hace 12 min
+      </button>
+    </div>
+
+    <a href="Revisar.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #FBEFDF; color: #7A3E06; text-decoration: none; font-size: 14px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+      <span style="flex-grow: 1;">1 correo del banco no se pudo leer</span>
+      <span style="font-weight: 600;">Revisar</span>
+    </a>
+
+    <section style="display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 20px; background: #FFFFFF; border: 1px solid #E8EAE6;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 14px; font-weight: 500; color: #5B6270;">Presupuesto de noviembre</span>
+        <span style="padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: {{badgeBg}}; color: {{badgeFg}};">{{badge}}</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 8px;">
+        <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em;">{{spent}}</span>
+        <span style="font-size: 15px; color: #5B6270;">de S/ 2,500.00</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <div style="position: relative; height: 12px; border-radius: 999px; background: #ECEEEA;">
+          <div style="height: 12px; border-radius: 999px; width: {{pctW}}; background: {{barColor}};"></div>
+          <div style="position: absolute; top: -4px; width: 2px; height: 20px; background: #15181E; left: {{projLeft}};"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 12px; color: #5B6270;">
+          <span>Día 21 de 30</span>
+          <span>Proyección: {{projLabel}}</span>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.45;">{{message}}</p>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+        <div style="display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 12px; background: #F6F7F5;">
+          <span style="font-size: 12px; color: #5B6270;">Puedes gastar por día</span>
+          <span style="font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums;">{{daily}}</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 12px; background: #F6F7F5;">
+          <span style="font-size: 12px; color: #5B6270;">Quedan</span>
+          <span style="font-size: 18px; font-weight: 600;">9 días</span>
+        </div>
+      </div>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+      <div style="display: flex; flex-direction: column; gap: 4px; padding: 14px 12px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E8EAE6;">
+        <span style="font-size: 12px; color: #5B6270;">Hoy</span>
+        <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums;">S/ 38.40</span>
+        <span style="font-size: 12px; color: #5B6270;">2 movimientos</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px; padding: 14px 12px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E8EAE6;">
+        <span style="font-size: 12px; color: #5B6270;">Esta semana</span>
+        <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums;">S/ 381.40</span>
+        <span style="font-size: 12px; color: #5B6270;">desde el lunes</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px; padding: 14px 12px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E8EAE6;">
+        <span style="font-size: 12px; color: #5B6270;">Este mes</span>
+        <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums;">{{monthShort}}</span>
+        <span style="font-size: 12px; color: #5B6270;">desde el 1</span>
+      </div>
+    </div>
+
+    <section style="display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 20px; background: #FFFFFF; border: 1px solid #E8EAE6;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline;">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 18px; font-weight: 600;">Gasto por día</h2>
+        <span style="font-size: 12px; color: #5B6270;">Últimos 14 días</span>
+      </div>
+      <div style="position: relative; height: 140px; display: flex; align-items: flex-end; gap: 5px; border-bottom: 1px solid #E1E4E0;">
+        <div style="position: absolute; left: 0; right: 0; bottom: 51px; border-top: 1px dashed #8A919C;"></div>
+        <span style="position: absolute; right: 0; bottom: 55px; font-size: 11px; color: #5B6270; background: #FFFFFF; padding: 0 2px;">Promedio S/ 64</span>
+        <sc-for list="{{bars}}" as="bar" hint-placeholder-count="14">
+          <div style="flex: 1 1 0; border-radius: 4px 4px 0 0; height: {{bar.h}}; background: {{bar.bg}};"></div>
+        </sc-for>
+      </div>
+      <div style="display: flex; gap: 5px; margin-top: -8px;">
+        <sc-for list="{{bars}}" as="bar" hint-placeholder-count="14">
+          <span style="flex: 1 1 0; text-align: center; font-size: 11px; color: #5B6270;">{{bar.day}}</span>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 20px; background: #FFFFFF; border: 1px solid #E8EAE6;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline;">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 18px; font-weight: 600;">Por categoría</h2>
+        <span style="font-size: 12px; color: #5B6270;">Noviembre</span>
+      </div>
+      <sc-for list="{{cats}}" as="cat" hint-placeholder-count="5">
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <div style="display: flex; justify-content: space-between; font-size: 14px;">
+            <span>{{cat.name}}</span>
+            <span style="font-weight: 600; font-variant-numeric: tabular-nums;">{{cat.amount}}</span>
+          </div>
+          <div style="height: 8px; border-radius: 999px; background: #ECEEEA;">
+            <div style="height: 8px; border-radius: 999px; background: #0F6E5C; width: {{cat.w}};"></div>
+          </div>
+        </div>
+      </sc-for>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 4px; padding: 20px 20px 10px 20px; border-radius: 20px; background: #FFFFFF; border: 1px solid #E8EAE6;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 18px; font-weight: 600;">Últimos movimientos</h2>
+        <a href="Movimientos.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none;">Ver todos</a>
+      </div>
+      <sc-for list="{{recent}}" as="tx" hint-placeholder-count="3">
+        <a href="Detalle.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 0; min-height: 44px; color: #15181E; text-decoration: none; border-top: 1px solid #F0F1EE;">
+          <span style="flex: 0 0 40px; height: 40px; border-radius: 12px; background: #E3F1EC; color: #0F6E5C; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px;">{{tx.initial}}</span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+            <span style="font-size: 15px; font-weight: 600;">{{tx.merchant}}</span>
+            <span style="font-size: 12px; color: #5B6270;">{{tx.meta}}</span>
+          </span>
+          <span style="font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums;">{{tx.amount}}</span>
+        </a>
+      </sc-for>
+    </section>
+  </div>
+
+  <nav aria-label="Navegación principal" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 8px 8px 20px 8px; background: #FFFFFF; border-top: 1px solid #E8EAE6;">
+    <a href="Main.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; color: #0F6E5C; text-decoration: none; font-size: 11px; font-weight: 600;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>
+      Inicio
+    </a>
+    <a href="Movimientos.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; color: #5B6270; text-decoration: none; font-size: 11px; font-weight: 500;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>
+      Movimientos
+    </a>
+    <div style="display: flex; justify-content: center;">
+      <a href="Agregar.dc.html" aria-label="Agregar gasto manual" style="width: 52px; height: 52px; border-radius: 18px; text-decoration: none; background: #0F6E5C; color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      </a>
+    </div>
+    <a href="Presupuesto.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; color: #5B6270; text-decoration: none; font-size: 11px; font-weight: 500;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>
+      Presupuesto
+    </a>
+    <a href="Conectar.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; color: #5B6270; text-decoration: none; font-size: 11px; font-weight: 500;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
+      Ajustes
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"estado":{"editor":"enum","options":["en_camino","ritmo_alto","excedido"],"default":"en_camino","section":"Presupuesto"},"$preview":{"width":390,"height":1520}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var states = {
+      en_camino: {
+        spent: 'S/ 1,295.00', monthShort: 'S/ 1,295', pctW: '52%', projLeft: '74%', projLabel: 'S/ 1,850',
+        message: 'A este ritmo terminarás el mes en ~S/ 1,850 de S/ 2,500. Puedes gastar ~S/ 134 por día.',
+        badge: 'En camino', badgeBg: '#E3F1EC', badgeFg: '#0B5A4B', barColor: '#0F6E5C', daily: 'S/ 134'
+      },
+      ritmo_alto: {
+        spent: 'S/ 2,030.00', monthShort: 'S/ 2,030', pctW: '81%', projLeft: '99%', projLabel: 'S/ 2,900',
+        message: 'A este ritmo llegarás a tu límite el 26 de noviembre, 4 días antes de que termine el periodo.',
+        badge: 'Ritmo alto', badgeBg: '#FBEFDF', badgeFg: '#7A3E06', barColor: '#B45309', daily: 'S/ 52'
+      },
+      excedido: {
+        spent: 'S/ 2,640.00', monthShort: 'S/ 2,640', pctW: '100%', projLeft: '99%', projLabel: 'S/ 3,770',
+        message: 'Te pasaste de tu presupuesto por S/ 140.00.',
+        badge: 'Excedido', badgeBg: '#FCE9E7', badgeFg: '#8F1C13', barColor: '#B42318', daily: 'S/ 0'
+      }
+    };
+    var s = states[this.props.estado ?? 'en_camino'] || states.en_camino;
+    var values = [45, 72, 38, 120, 55, 30, 88, 64, 41, 150, 27, 52, 73, 38.4];
+    var bars = values.map(function (v, i) {
+      return { h: Math.round(v * 0.8) + 'px', day: String(8 + i), bg: i === values.length - 1 ? '#0F6E5C' : '#BFD8CF' };
+    });
+    var cats = [
+      { name: 'Supermercado', amount: 'S/ 412.00', w: '100%' },
+      { name: 'Restaurantes y delivery', amount: 'S/ 318.40', w: '77%' },
+      { name: 'Transporte', amount: 'S/ 196.50', w: '48%' },
+      { name: 'Transferencias a personas', amount: 'S/ 154.90', w: '38%' },
+      { name: 'Otras 6 categorías', amount: 'S/ 213.20', w: '52%' }
+    ];
+    var recent = [
+      { initial: 'R', merchant: 'Rappi', meta: 'Hoy 1:15 p. m. · Débito BCP ••4321', amount: 'S/ 32.40' },
+      { initial: 'T', merchant: 'Tambo', meta: 'Hoy 9:02 a. m. · Débito BCP ••4321', amount: 'S/ 6.00' },
+      { initial: 'U', merchant: 'Uber', meta: 'Ayer 11:48 p. m. · Débito BCP ••4321', amount: 'S/ 12.50' }
+    ];
+    return Object.assign({}, s, { bars: bars, cats: cats, recent: recent });
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Conectar correo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F6E5C}a:hover{color:#0A5446}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F7F5; color: #15181E; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 18px; padding: 28px 20px 28px 20px;">
+
+  <div style="display: flex; flex-direction: column; gap: 10px;">
+    <span style="font-size: 13px; font-weight: 600; color: #0F6E5C;">Paso 1 de 3</span>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;">
+      <span style="height: 4px; border-radius: 999px; background: #0F6E5C;"></span>
+      <span style="height: 4px; border-radius: 999px; background: #D5D9D3;"></span>
+      <span style="height: 4px; border-radius: 999px; background: #D5D9D3;"></span>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 28px; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em;">Conecta el correo donde te llegan las alertas del banco</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #3F4550;">Leemos los correos de cada compra o transferencia y anotamos tus gastos solos.</p>
+  </div>
+
+  <ul style="margin: 0; padding: 16px; list-style: none; display: flex; flex-direction: column; gap: 12px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E8EAE6; font-size: 14px; line-height: 1.4;">
+    <li style="display: flex; gap: 10px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F6E5C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 20px;"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+      <span><strong>Solo lectura.</strong> No podemos enviar, borrar ni cambiar tus correos.</span>
+    </li>
+    <li style="display: flex; gap: 10px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F6E5C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 20px;"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"></path></svg>
+      <span><strong>Nunca te pedimos tu contraseña.</strong> Inicias sesión con Google o Microsoft.</span>
+    </li>
+    <li style="display: flex; gap: 10px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F6E5C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 20px;"><path d="M5 12.5 10 17 19 7"></path></svg>
+      <span>Solo guardamos monto, comercio, fecha y los <strong>últimos 4 dígitos</strong> de tus tarjetas.</span>
+    </li>
+  </ul>
+
+  <sc-if value="{{hasAccounts}}" hint-placeholder-val="{{false}}">
+    <section style="display: flex; flex-direction: column; gap: 8px;">
+      <h2 style="margin: 0; font-size: 14px; font-weight: 600; color: #3F4550;">Cuentas conectadas</h2>
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E8EAE6;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3F4550" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 14px; font-weight: 500;">[tu.correo]@gmail.com</span>
+          <span style="font-size: 12px; color: #5B6270;">Gmail</span>
+        </span>
+        <span style="padding: 3px 9px; border-radius: 999px; background: #E3F1EC; color: #0B5A4B; font-size: 12px; font-weight: 600;">Conectado</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-radius: 16px; background: #FFFFFF; border: 1px solid #F0D3AE;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A3E06" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 14px; font-weight: 500;">[otro.correo]@outlook.com</span>
+          <span style="font-size: 12px; color: #7A3E06;">Outlook · El acceso venció</span>
+        </span>
+        <button style="height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid #E3B77E; background: #FBEFDF; color: #7A3E06; font: 600 13px Inter, sans-serif;">Reconectar</button>
+      </div>
+    </section>
+  </sc-if>
+
+  <div style="flex-grow: 1;"></div>
+
+  <sc-if value="{{noAccounts}}" hint-placeholder-val="{{true}}">
+    <a href="Proveedor.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; border-radius: 14px; background: #0F6E5C; color: #FFFFFF; text-decoration: none; font: 600 16px Inter, sans-serif;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
+      Conectar mi correo
+    </a>
+  </sc-if>
+
+  <sc-if value="{{hasAccounts}}" hint-placeholder-val="{{false}}">
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <a href="Proveedor.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; border-radius: 14px; border: 1px solid #D5D9D3; background: #FFFFFF; color: #15181E; text-decoration: none; font: 600 15px Inter, sans-serif;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        Conectar otro correo
+      </a>
+      <a href="Bancos.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #0F6E5C; color: #FFFFFF; text-decoration: none; font: 600 16px Inter, sans-serif;">Siguiente: elegir bancos</a>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"cuentas":{"editor":"enum","options":["ninguna","conectadas"],"default":"ninguna","section":"Estado"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var has = (this.props.cuentas ?? 'ninguna') === 'conectadas';
+    return { hasAccounts: has, noAccounts: !has };
+  }
+}
+</script>
+</body>
+</html>

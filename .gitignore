@@ -1,0 +1,48 @@
+# Secrets and tokens: never commit
+.env
+token*.json
+*.enc
+.local/
+
+# Data
+*.db
+*.sqlite
+*.sqlite3
+transactions*.csv
+
+# Real (unmasked) emails
+fixtures/private/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Deployment packages (contain secrets when built with -WithData)
+deploy/out/
+
+# Logs
+*.log
+
+# Claude Code local settings (may hold personal paths)
+.claude/settings.local.json
+
+# Test output (Playwright traces/videos may show test data; coverage reports)
+test-results/
+playwright-report/
+.coverage
+htmlcov/
+
+# Private notes for Claude Code (real card digits, people)
+CLAUDE.local.md

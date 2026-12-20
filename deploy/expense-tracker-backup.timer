@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Expense Tracker backup (03:00 Lima time)
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 America/Lima
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

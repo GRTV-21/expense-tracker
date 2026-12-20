@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "_macros.html" import totals, tx_row, card_short, bank_badge %}
+{% block main_class %}medium{% endblock %}
+{% block content %}
+<h1>{{ t.transactions_title }}</h1>
+
+<nav class="month-nav" aria-label="{{ t.month_nav }}">
+  <a class="month-step" href="{{ link(month=prev_month) }}" aria-label="{{ t.prev_month }}">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>{{ prev_label }}</a>
+  <strong class="month-name">{{ month_title }}</strong>
+  {% if has_next %}
+  <a class="month-step" href="{{ link(month=next_month) }}" aria-label="{{ t.next_month }}">{{ next_label }}
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+  {% else %}
+  <span class="month-step off" aria-hidden="true">{{ next_label }}
+    <svg class="icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+  {% endif %}
+</nav>
+
+{% if banks | length > 1 %}
+<nav class="bank-strip" aria-label="{{ t.banks_strip }}">
+  <a class="bank-btn {% if not bank %}on{% endif %}" aria-current="{{ 'true' if not bank else 'false' }}" href="{{ link(bank='') }}">
+    {{ bank_badge(all_badge) }}<span>{{ t.card_all }}</span></a>
+  {% for b in banks %}
+    <a class="bank-btn {% if bank == b.key %}on{% endif %}" aria-current="{{ 'true' if bank == b.key else 'false' }}"
+       href="{{ link(bank='' if bank == b.key else b.key) }}">{{ bank_badge(b.badge) }}<span>{{ b.key }}</span></a>
+  {% endfor %}
+</nav>
+<script>
+  // Keep the chosen bank visible when the row is wider than the screen.
+  (function () {
+    var strip = document.currentScript.previousElementSibling;
+    var on = strip.querySelector('.bank-btn.on');
+    if (on) strip.scrollLeft = Math.max(0, on.offsetLeft - strip.offsetLeft - 16);
+  })();
+</script>
+{% endif %}
+
+{# What the chosen button means: every bank, or one bank with its cards. #}
+{% set sel_total = selected.total if selected else month_totals %}
+{% set sel_count = selected.count if selected else count %}
+<section class="card spend">
+  <div class="spend-who">
+    {{ bank_badge(selected.badge if selected else all_badge, big=true) }}
+    <span class="stack-s">
+      <strong>{{ selected.key if selected else t.card_all }}</strong>
+      {% if selected and selected.last4s | length == 1 %}<span class="xs muted">••{{ selected.last4s[0] }}</span>{% endif %}
+    </span>
+  </div>
+  <div class="spend-amount">{{ totals(sel_total) }}</div>
+  {% if selected %}
+    <div class="meter thin" role="img" aria-label="{{ t.share_of_month.format(pct='%.0f' | format(selected.share)) }}"><span style="width: {{ '%.1f' | format(selected.share) }}%"></span></div>
+  {% elif banks | length > 1 and month_totals.pen %}
+    <div class="stack-bar" role="img" aria-label="{{ t.banks_strip }}">
+      {% for b in banks if b.share >= 0.5 %}<span style="width: {{ '%.1f' | format(b.share) }}%; background: {{ b.badge.bg }}" title="{{ b.key }}: {{ b.total.pen | money('PEN') }}"></span>{% endfor %}
+    </div>
+  {% endif %}
+  <p class="small muted num">
+    {{ sel_count }} {{ t.movement if sel_count == 1 else t.movements }}
+    {%- if selected %} · {{ t.share_of_month.format(pct='%.0f' | format(selected.share)) }}
+    {%- elif banks | length > 1 %} · {{ t.banks_count.format(n=banks | length) }}{% endif %}
+  </p>
+  {% if selected and selected.last4s | length > 1 %}
+    <ul class="card-lines" aria-label="{{ t.cards_used }}">
+      {% for c in selected.cards %}
+        <li><span>{{ '••' ~ c.last4 if c.last4 else t.no_card }}</span>
+          <span class="num"><strong>{{ c.total.pen | money('PEN') }}</strong> <span class="muted">· {{ t.card_count.format(n=c.count) }}</span></span></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% if skipped %}
+    <a class="spend-note" href="{{ link(f='excluded') }}">{{ t.not_counted_1 if skipped == 1 else t.not_counted.format(n=skipped) }}
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+  {% endif %}
+</section>
+
+<form method="get" action="/transactions" role="search">
+  <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}">
+  {% if f != 'all' %}<input type="hidden" name="f" value="{{ f }}">{% endif %}
+  {% if bank %}<input type="hidden" name="bank" value="{{ bank }}">{% endif %}
+  <label class="search">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span class="sr-only">{{ t.search }}</span>
+    <input type="search" name="q" value="{{ q }}" placeholder="{{ t.search_placeholder }}">
+  </label>
+</form>
+
+<div class="chips" role="group" aria-label="Filtrar">
+  {% for key, label in filters %}
+    <a class="chip {% if f == key %}on{% endif %}" aria-pressed="{{ 'true' if f == key else 'false' }}"
+       href="{{ link(f=key) }}">{{ label }}</a>
+  {% endfor %}
+  {% if needs_review %}<a class="chip" href="/review">{{ t.filter_review.format(n=needs_review) }}</a>{% endif %}
+</div>
+
+{% for g in groups %}
+  <section>
+    <div class="day-head"><span>{{ g.day | day_title }}</span><span class="num">{{ totals(g.total) }}</span></div>
+    <div class="card list">
+      {% for tx in g.items %}
+        {% set meta = (tx.occurred_at | time12) ~ ' · ' ~ (by_id[tx.category_id].name | cat if tx.category_id in by_id else '') ~ ' · ' ~ card_short(tx) ~ ((' · ' ~ t.fx_meta.format(rate=tx.fx_rate)) if tx.fx_rate else '') %}
+        {{ tx_row(tx, meta, notes.get(tx.id, '')) }}
+      {% endfor %}
+    </div>
+  </section>
+{% else %}
+  <section class="card"><p class="muted">{{ t.no_data }}</p></section>
+{% endfor %}
+{% endblock %}

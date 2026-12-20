@@ -1,0 +1,5 @@
+# Keep LF in the repository and the working copy: the deploy/*.sh scripts run on Linux
+# and break with CRLF. Windows-only scripts keep CRLF.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar, back_link, card_short, tx_row %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+{{ back_link('/transactions?month=' ~ tx.occurred_at.strftime('%Y-%m') ~ '#tx-' ~ tx.id, t.movements_back) }}
+
+<div class="hero">
+  {{ avatar(tx, big=true) }}
+  <h1>{{ tx.merchant }}</h1>
+  {% if tx.currency == 'USD' and tx.pen_amount is not none %}
+    <span class="big {% if tx.is_excluded %}off{% endif %}">{{ tx.pen_amount | money('PEN') }}</span>
+    <span class="muted num">({{ tx.amount | money('USD') }})</span>
+  {% else %}
+    <span class="big {% if tx.is_excluded %}off{% endif %} {% if tx.type == 'p2p_transfer_in' %}in{% endif %}">{% if tx.type == 'p2p_transfer_in' %}+ {% endif %}{{ tx.amount | money(tx.currency) }}</span>
+  {% endif %}
+  <span class="small muted">{{ tx.occurred_at | long_date }}</span>
+</div>
+
+{% if ask %}
+  <div class="ask">
+    <p>{{ t.always_ask_html.format(merchant=(tx.merchant | e), category=(current.name | cat | e)) | safe }}</p>
+    <div class="buttons">
+      <form method="post" action="/transactions/{{ tx.id }}/always">
+        <input type="hidden" name="back_to" value="/transactions/{{ tx.id }}">
+        <button class="btn" type="submit">{{ t.always_yes }}</button>
+      </form>
+      <a class="btn secondary" href="/transactions/{{ tx.id }}">{{ t.only_this_time }}</a>
+    </div>
+  </div>
+{% endif %}
+
+{# Paid − paid back = your share, as a little sum. #}
+{% macro refund_sum(e) -%}
+  <dl class="refund-sum">
+    <div><dt>{{ t.refund_paid }}</dt><dd>{{ e.pen_amount | money('PEN') }}</dd></div>
+    <div class="in"><dt>{{ t.refund_back }}</dt><dd>− {{ e.refunded | money('PEN') }}</dd></div>
+    <div class="yours"><dt>{{ t.refund_yours }}</dt><dd>{{ e.spent_pen | money('PEN') }}</dd></div>
+  </dl>
+{%- endmacro %}
+
+{# Refunds. An income: what it pays back, or a day's expenses to link it to. An expense: what
+   friends paid back, and the loose incomes that can be linked to it. #}
+{% if refund.linked_to %}
+  {% set e = refund.linked_to %}
+  <section class="card refund-pick">
+    <h2 class="plain">{{ t.refund_linked_to }}</h2>
+    <div class="refund-row">
+      {{ tx_row(e, (e.occurred_at | when) ~ ' · ' ~ card_short(e), t.refund_note_expense.format(amount=(e.refunded | money('PEN'))) if e.refunded_cents else '') }}
+    </div>
+    {{ refund_sum(e) }}
+    <form method="post" action="/transactions/{{ tx.id }}/unlink">
+      <button class="btn small secondary" type="submit">{{ t.refund_unlink }}</button>
+    </form>
+  </section>
+{% elif refund.pick_day %}
+  <section class="card refund-pick">
+    <details {% if refund.open %}open{% endif %}>
+      <summary>{{ t.refund_section }}</summary>
+      <div class="stack-s">
+        <p class="xs muted">{{ t.refund_help }}</p>
+        <form method="get" action="/transactions/{{ tx.id }}" class="refund-day">
+          <a class="day-step" href="?day={{ refund.prev_day.isoformat() }}" aria-label="{{ t.refund_prev_day }}">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></a>
+          <input type="date" name="day" value="{{ refund.pick_day.isoformat() }}" max="{{ today.isoformat() }}"
+                 aria-label="{{ t.refund_day }}" onchange="this.form.submit()">
+          {% if refund.next_day %}
+            <a class="day-step" href="?day={{ refund.next_day.isoformat() }}" aria-label="{{ t.refund_next_day }}">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+          {% else %}
+            <span class="day-step" aria-disabled="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+          {% endif %}
+          <noscript><button class="btn small secondary" type="submit">{{ t.save }}</button></noscript>
+        </form>
+        <form method="post" action="/transactions/{{ tx.id }}/link" class="stack-s">
+          <input type="hidden" name="day" value="{{ refund.pick_day.isoformat() }}">
+          {% if refund.options %}
+            <div class="refund-list" role="radiogroup" aria-label="{{ t.refund_section }}">
+              {% for o in refund.options %}
+                <label class="refund-opt {% if not o.left_cents %}off{% endif %}">
+                  <input type="radio" name="expense_id" value="{{ o.id }}" {% if not o.left_cents %}disabled{% endif %}>
+                  <span class="refund-main"><strong>{{ o.merchant }}</strong>
+                    <span class="xs muted">{{ o.time }} · {{ o.card }}{% if o.left %} · {{ o.left }}{% endif %}</span></span>
+                  <span class="num">{{ o.amount }}</span>
+                </label>
+              {% endfor %}
+            </div>
+            <button class="btn small" type="submit" style="align-self: flex-start">{{ t.refund_link_btn }}</button>
+          {% else %}
+            <p class="small muted">{{ t.refund_no_expenses }}</p>
+          {% endif %}
+        </form>
+      </div>
+    </details>
+  </section>
+{% elif refund.can_refund %}
+  <section class="card refund-pick">
+    {% if refund.paid_back %}
+      <h2 class="plain">{{ t.refunds_title }}</h2>
+      <div class="refund-list">
+        {% for r in refund.paid_back %}
+          <div class="refund-opt">
+            <a class="refund-main" href="/transactions/{{ r.id }}"><strong>{{ r.merchant }}</strong>
+              <span class="xs muted">{{ r.occurred_at | when }} · {{ card_short(r) }}{% if r.is_excluded %} · {{ t.tag_excluded }}{% endif %}</span></a>
+            <span class="num tx-amount in {% if r.is_excluded %}off{% endif %}">+ {{ (r.pen_amount if r.pen_amount is not none else r.amount) | money('PEN' if r.pen_amount is not none else r.currency) }}</span>
+            <form method="post" action="/transactions/{{ r.id }}/unlink">
+              <input type="hidden" name="back_to" value="expense">
+              <button class="linkish danger-text" type="submit" aria-label="{{ t.refund_remove }}: {{ r.merchant }}">{{ t.refund_remove }}</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+      {{ refund_sum(tx) }}
+    {% endif %}
+    <details>
+      <summary>{{ t.refund_add_title }}</summary>
+      {% if refund.free %}
+        <form method="post" action="/transactions/{{ tx.id }}/refunds" class="stack-s">
+          <p class="xs muted">{{ t.refund_add_help }}</p>
+          <div class="refund-list">
+            {% for r in refund.free %}
+              <label class="refund-opt">
+                <input type="checkbox" name="income_ids" value="{{ r.id }}">
+                <span class="refund-main"><strong>{{ r.merchant }}</strong>
+                  <span class="xs muted">{{ r.occurred_at | when }} · {{ card_short(r) }}</span></span>
+                <span class="num tx-amount in">+ {{ (r.pen_amount if r.pen_amount is not none else r.amount) | money('PEN' if r.pen_amount is not none else r.currency) }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          <button class="btn small" type="submit" style="align-self: flex-start">{{ t.save }}</button>
+        </form>
+      {% else %}
+        <p class="small muted">{{ t.refund_no_free }}</p>
+      {% endif %}
+    </details>
+  </section>
+{% endif %}
+
+<dl class="kv">
+  <div><dt>{{ t.type }}</dt><dd>{{ tx.type | type_name }}</dd></div>
+  {% if not tx.is_manual %}
+    <div><dt>{{ t.card }}</dt><dd>{% if tx.instrument_last4 %}{{ tx.source }} ••{{ tx.instrument_last4 }}{% else %}{{ tx.instrument_label or tx.source }}{% endif %}</dd></div>
+  {% elif tx.instrument_label %}
+    <div><dt>{{ t.how_paid }}</dt><dd>{{ tx.instrument_label }}</dd></div>
+  {% endif %}
+  {% if tx.currency == 'USD' %}
+    <div><dt>{{ t.original_amount }}</dt><dd class="num">{{ tx.amount | money('USD') }}</dd></div>
+    <div><dt>{{ t.fx_rate }}</dt><dd class="num">{{ t.fx_rate_value.format(rate=tx.fx_rate) if tx.fx_rate else t.no_rate }}</dd></div>
+  {% endif %}
+  {% if tx.merchant_raw %}<div><dt>{{ t.as_in_email }}</dt><dd class="mono">{{ tx.merchant_raw }}</dd></div>{% endif %}
+  {% if tx.payment_processor %}<div><dt>{{ t.processor }}</dt><dd>{{ tx.payment_processor }}</dd></div>{% endif %}
+  {% if tx.operation_id %}<div><dt>{{ t.operation_id }}</dt><dd class="num">{{ tx.operation_id }}</dd></div>{% endif %}
+  {% if email %}<div><dt>{{ t.source_email }}</dt><dd>{{ email.subject }}<span class="xs">{{ account.email if account }}</span></dd></div>{% endif %}
+  {% if tx.is_manual %}<div><dt>{{ t.bank }}</dt><dd>{{ t.manual_entry }}</dd></div>{% endif %}
+</dl>
+
+<section class="stack-s" style="gap: 10px">
+  <h2 class="plain">{{ t.category }}</h2>
+  <form method="post" action="/transactions/{{ tx.id }}/category" class="chips" role="group" aria-label="{{ t.category }}">
+    <input type="hidden" name="back_to" value="detail">
+    {% for c in categories %}
+      <button class="chip" type="submit" name="category_id" value="{{ c.id }}" aria-pressed="{{ 'true' if c.id == tx.category_id else 'false' }}">{{ c.name | cat }}</button>
+    {% endfor %}
+  </form>
+</section>
+
+<form method="post" action="/transactions/{{ tx.id }}/exclude">
+  <label class="toggle-row">
+    <span><span class="strong">{{ t.dont_count }}</span><span class="xs muted">{{ t.dont_count_help }}</span></span>
+    <input type="checkbox" {% if tx.is_excluded %}checked{% endif %} onchange="this.form.submit()">
+  </label>
+  <noscript><button class="btn small secondary" type="submit">{{ t.save }}</button></noscript>
+</form>
+
+<form method="post" action="/transactions/{{ tx.id }}/notes" class="stack-s">
+  <label class="field">{{ t.notes }}<input name="notes" value="{{ tx.notes or '' }}" maxlength="200"></label>
+  <button class="btn secondary small" type="submit" style="align-self: flex-start">{{ t.save }}</button>
+</form>
+
+{% if tx.is_manual %}
+<form method="post" action="/transactions/{{ tx.id }}/delete">
+  <button class="btn danger block" type="submit">{{ t.delete }}</button>
+</form>
+{% endif %}
+{% endblock %}

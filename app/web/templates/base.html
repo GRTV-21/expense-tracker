@@ -1,0 +1,87 @@
+{% from "_macros.html" import sync_pill %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ t.app_name }}{% endblock %}</title>
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <meta name="theme-color" content="#F6F7F5" id="theme-color">
+  <script>
+    // Light/dark: follows the phone unless Ajustes saved a choice on this device.
+    (function () {
+      var root = document.documentElement, dark = window.matchMedia("(prefers-color-scheme: dark)");
+      function paint() {
+        var on = root.dataset.theme ? root.dataset.theme === "dark" : dark.matches;
+        document.getElementById("theme-color").content = on ? "#0E1311" : "#F6F7F5";
+      }
+      window.setTheme = function (value) {
+        if (value === "light" || value === "dark") root.dataset.theme = value; else delete root.dataset.theme;
+        try { value ? localStorage.setItem("theme", value) : localStorage.removeItem("theme"); } catch (e) {}
+        paint();
+      };
+      try { var saved = localStorage.getItem("theme"); if (saved === "light" || saved === "dark") root.dataset.theme = saved; } catch (e) {}
+      paint();
+      if (dark.addEventListener) dark.addEventListener("change", paint);
+    })();
+  </script>
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="{{ t.app_name }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css?v={{ static_v('style.css') }}">
+</head>
+{% set here = request.url.path %}
+{% set section = 'home' if here == '/' else 'add' if here == '/transactions/new' else 'tx' if here.startswith('/transactions') else 'budget' if here == '/budget' else 'settings' if (here.startswith('/accounts') or here.startswith('/settings') or here == '/review') else '' %}
+<body>
+  {% if me %}
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/static/icons/icon-192.png" alt="">{{ t.app_name }}</a>
+    <nav aria-label="Navegación principal">
+      <a href="/" {% if section == 'home' %}aria-current="page"{% endif %}>{{ t.nav_home }}</a>
+      <a href="/transactions" {% if section == 'tx' %}aria-current="page"{% endif %}>{{ t.nav_transactions }}</a>
+      <a href="/budget" {% if section == 'budget' %}aria-current="page"{% endif %}>{{ t.nav_budget }}</a>
+      <a href="/accounts" {% if section == 'settings' %}aria-current="page"{% endif %}>{{ t.nav_settings }}</a>
+    </nav>
+    {{ sync_pill(sync_label, sync.running) }}
+    <a class="btn small" href="/transactions/new">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ t.add_expense }}</a>
+  </header>
+  {% endif %}
+
+  <main class="{% block main_class %}{% endblock %}">
+    {% for kind, message in flashes %}
+      <div class="banner {{ 'ok' if kind == 'ok' else kind }}" role="status"><span>{{ message }}</span></div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% if me %}
+  <nav class="tabbar" aria-label="Navegación principal">
+    <a href="/" {% if section == 'home' %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>{{ t.nav_home }}</a>
+    <a href="/transactions" {% if section == 'tx' %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>{{ t.nav_transactions }}</a>
+    <div class="plus-slot">
+      <a class="plus" href="/transactions/new" aria-label="{{ t.add_expense }}" {% if section == 'add' %}aria-current="page"{% endif %}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+    </div>
+    <a href="/budget" {% if section == 'budget' %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>{{ t.nav_budget }}</a>
+    <a href="/accounts" {% if section == 'settings' %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>{{ t.nav_settings }}</a>
+  </nav>
+  {% endif %}
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

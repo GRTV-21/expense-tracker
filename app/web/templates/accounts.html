@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "_macros.html" import steps, warn_icon %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+
+{% if not accounts %}
+  {# First run: the "Conectar" screen from the design (step 1 of 3). #}
+  {{ steps(1) }}
+  <div class="stack-s">
+    <h1>{{ t.connect_title }}</h1>
+    <p class="lead">{{ t.connect_lead }}</p>
+  </div>
+  <ul class="promises">
+    {% for key in ['promise_readonly', 'promise_password', 'promise_last4'] %}
+    <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg><span>{{ t[key] | safe }}</span></li>
+    {% endfor %}
+  </ul>
+  {# Two providers. Whoever signed in with a Hotmail/Outlook address sees Outlook first. #}
+  {% set ms_first = is_microsoft_email(me.email) %}
+  <div class="stack-s">
+    <span class="small muted">{{ t.connect_my_email }}</span>
+    {% if ms_first %}
+      <a class="btn block" href="/auth/microsoft/start">{{ t.connect_outlook_button }}</a>
+      <a class="btn secondary block" href="/auth/google/start">{{ t.connect_gmail_button }}</a>
+    {% else %}
+      <a class="btn block" href="/auth/google/start">{{ t.connect_gmail_button }}</a>
+      <a class="btn secondary block" href="/auth/microsoft/start">{{ t.connect_outlook_button }}</a>
+    {% endif %}
+  </div>
+{% else %}
+  <h1>{{ t.settings_title }}</h1>
+
+  <section class="stack-s">
+    <h2 class="plain muted">{{ t.connected_accounts }}</h2>
+    {% for a in accounts %}
+      <div class="account-row {% if a.status != 'active' %}expired{% endif %}">
+        <span>
+          <span class="email">{{ a.email }}</span>
+          {% if a.status == 'active' %}
+            <span class="xs muted">{{ t.provider_names[a.provider] }} · {{ t.tracked }}: {{ tracked[a.id] | join(', ') if tracked.get(a.id) else t.none_tracked }}</span>
+          {% else %}
+            <span class="xs" style="color: var(--amber)">{{ t.provider_names[a.provider] }} · {{ t.expired_access if a.status == 'needs_reauth' else t.status_disconnected }}</span>
+          {% endif %}
+        </span>
+        {% if a.status == 'active' %}
+          <span class="badge ok">{{ t.connected }}</span>
+        {% else %}
+          <a class="btn warn" href="{{ reconnect_url(a) }}">{{ t.reconnect }}</a>
+        {% endif %}
+        <details>
+          <summary>{{ t.configure_banks }} · {% if a.status == 'active' %}{{ t.rescan }} · {% endif %}{{ t.disconnect }}</summary>
+          <div class="stack-s">
+            {% if a.status == 'active' %}<a class="btn secondary small" href="/accounts/{{ a.id }}/onboarding" style="align-self: flex-start">{{ t.configure_banks }}</a>
+            <form method="post" action="/accounts/{{ a.id }}/rescan" class="stack-s" style="gap: 6px">
+              <label class="small">{{ t.rescan_label }}
+                <select name="days">{% for d in [7, 30, 90] %}<option value="{{ d }}" {% if d == 30 %}selected{% endif %}>{{ d }} {{ t.days }}</option>{% endfor %}</select>
+              </label>
+              <span class="xs muted">{{ t.rescan_help }}</span>
+              <button class="btn secondary small" type="submit" style="align-self: flex-start">{{ t.rescan }}</button>
+            </form>{% endif %}
+            {% if a.status != 'disconnected' %}
+            <form method="post" action="/accounts/{{ a.id }}/disconnect" onsubmit="return confirm('{{ t.disconnect_confirm }}')">
+              <label><input type="checkbox" name="delete_data" value="true"> {{ t.disconnect_delete_data }}</label>
+              <button class="btn danger small" type="submit">{{ t.disconnect }}</button>
+            </form>
+            {% endif %}
+          </div>
+        </details>
+      </div>
+    {% endfor %}
+    {% set expired = accounts | selectattr('status', 'equalto', 'needs_reauth') | list %}
+    {% if expired | selectattr('provider', 'equalto', 'gmail') | list %}<p class="xs muted">{{ t.reauth_hint }}</p>{% endif %}
+    {% if expired | selectattr('provider', 'equalto', 'outlook') | list %}<p class="xs muted">{{ t.reauth_hint_ms }}</p>{% endif %}
+  </section>
+  <div class="stack-s">
+    <span class="small muted">{{ t.connect_other_email }}</span>
+    <div class="row-wrap">
+      <a class="btn secondary small" href="/auth/google/start">{{ t.add_gmail }}</a>
+      <a class="btn secondary small" href="/auth/microsoft/start">{{ t.add_outlook }}</a>
+    </div>
+  </div>
+
+  {% if needs_review %}
+    <a class="banner warn" href="/review">{{ warn_icon() }}<span>{{ t.unreadable_banner.format(n=needs_review) }}</span><span class="strong" style="flex: none">{{ t.review_link }}</span></a>
+  {% endif %}
+{% endif %}
+
+<section class="card">
+  <h2 class="plain">{{ t.own_names_title }}</h2>
+  <p class="small muted">{{ t.own_names_help }}</p>
+  <form method="post" action="/settings/own-names" class="stack-s">
+    <label class="field"><span class="sr-only">{{ t.own_names_title }}</span>
+      <input name="own_names" value="{{ me.own_names or '' }}" maxlength="300" placeholder="NOMBRE APELLIDO, Nombre A Apellido"></label>
+    <button class="btn secondary small" type="submit" style="align-self: flex-start">{{ t.save }}</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2 class="plain">{{ t.theme_title }}</h2>
+  <div class="segmented three" role="radiogroup" aria-label="{{ t.theme_title }}" id="theme-pick">
+    {% for value, label in [('', t.theme_auto), ('light', t.theme_light), ('dark', t.theme_dark)] %}
+      <input type="radio" name="theme" value="{{ value }}" id="theme-{{ value or 'auto' }}" {% if not value %}checked{% endif %}>
+      <label for="theme-{{ value or 'auto' }}">{{ label }}</label>
+    {% endfor %}
+  </div>
+  <p class="xs muted">{{ t.theme_help }}</p>
+</section>
+
+<section class="card">
+  <h2 class="plain">{{ t.your_data }}</h2>
+  <p class="small muted">{{ t.your_data_help }}</p>
+  <div class="row-wrap">
+    <a class="btn secondary small" href="/settings/export.csv" download>{{ t.export_csv }}</a>
+    <a class="btn danger small" href="/settings/delete">{{ t.delete_account }}</a>
+  </div>
+</section>
+
+<section class="card">
+  <div class="row-between">
+    <span class="small muted">{{ t.signed_in_as.format(email=me.email) }}</span>
+    <form method="post" action="/logout"><button class="btn secondary small" type="submit">{{ t.logout }}</button></form>
+  </div>
+  <p class="xs muted">{{ t.install_tip }}</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var pick = document.getElementById("theme-pick"), saved = null;
+  try { saved = localStorage.getItem("theme"); } catch (e) {}
+  var box = pick.querySelector('input[value="' + (saved === "light" || saved === "dark" ? saved : "") + '"]');
+  if (box) box.checked = true;
+  pick.addEventListener("change", function (e) { window.setTheme(e.target.value); });
+})();
+</script>
+{% endblock %}

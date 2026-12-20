@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Movimientos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F6E5C}a:hover{color:#0A5446}
+</style>
+</helmet>
+<div style="width: 390px; height: 1200px; box-sizing: border-box; background: #F6F7F5; color: #15181E; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column;">
+
+  <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 14px; padding: 24px 16px;">
+    <div style="display: flex; justify-content: space-between; align-items: baseline;">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 600;">Movimientos</h1>
+      <span style="font-size: 13px; color: #5B6270;">Noviembre · 47</span>
+    </div>
+
+    <label style="display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E1E4E0; color: #5B6270;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Buscar movimientos</span>
+      <input type="search" placeholder="Buscar comercio o persona" style="flex-grow: 1; border: none; outline: none; background: transparent; font: 15px Inter, sans-serif; color: #15181E;">
+    </label>
+
+    <div role="group" aria-label="Filtrar" style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <sc-for list="{{chips}}" as="chip" hint-placeholder-count="4">
+        <button onClick="{{chip.pick}}" aria-pressed="{{chip.pressed}}" style="height: 36px; padding: 0 14px; border-radius: 999px; font: 500 14px Inter, sans-serif; border: 1px solid {{chip.border}}; background: {{chip.bg}}; color: {{chip.fg}};">{{chip.label}}</button>
+      </sc-for>
+    </div>
+
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+      <section style="display: flex; flex-direction: column;">
+        <div style="display: flex; justify-content: space-between; padding: 6px 4px; font-size: 13px; color: #5B6270;">
+          <span style="font-weight: 600;">{{g.title}}</span>
+          <span style="font-variant-numeric: tabular-nums;">{{g.total}}</span>
+        </div>
+        <div style="display: flex; flex-direction: column; border-radius: 18px; background: #FFFFFF; border: 1px solid #E8EAE6; padding: 0 16px;">
+          <sc-for list="{{g.items}}" as="tx" hint-placeholder-count="2">
+            <a href="{{tx.href}}" style="display: flex; align-items: center; gap: 12px; padding: 12px 0; min-height: 44px; color: #15181E; text-decoration: none; border-bottom: 1px solid #F0F1EE;">
+              <span style="flex: 0 0 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; background: {{tx.avBg}}; color: {{tx.avFg}};">{{tx.initial}}</span>
+              <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0;">
+                <span style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-size: 15px; font-weight: 600;">{{tx.merchant}}</span>
+                  <sc-if value="{{tx.hasTag}}" hint-placeholder-val="{{false}}">
+                    <span style="padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; background: {{tx.tagBg}}; color: {{tx.tagFg}};">{{tx.tag}}</span>
+                  </sc-if>
+                </span>
+                <span style="font-size: 12px; color: #5B6270;">{{tx.meta}}</span>
+              </span>
+              <span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px;">
+                <span style="font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{tx.amountColor}}; text-decoration: {{tx.strike}};">{{tx.amount}}</span>
+                <sc-if value="{{tx.hasOrig}}" hint-placeholder-val="{{false}}">
+                  <span style="font-size: 12px; color: #5B6270; font-variant-numeric: tabular-nums;">({{tx.orig}})</span>
+                </sc-if>
+              </span>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+  </div>
+
+  <nav aria-label="Navegación principal" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 8px 8px 20px 8px; background: #FFFFFF; border-top: 1px solid #E8EAE6;">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; color: #5B6270; text-decoration: none; font-size: 11px; font-weight: 500;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>
+      Inicio
+    </a>
+    <a href="Movimientos.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; color: #0F6E5C; text-decoration: none; font-size: 11px; font-weight: 600;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>
+      Movimientos
+    </a>
+    <div style="display: flex; justify-content: center;">
+      <a href="Agregar.dc.html" aria-label="Agregar gasto manual" style="width: 52px; height: 52px; border-radius: 18px; text-decoration: none; background: #0F6E5C; color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      </a>
+    </div>
+    <a href="Presupuesto.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; color: #5B6270; text-decoration: none; font-size: 11px; font-weight: 500;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>
+      Presupuesto
+    </a>
+    <a href="Conectar.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; color: #5B6270; text-decoration: none; font-size: 11px; font-weight: 500;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
+      Ajustes
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { filter: 'todo' };
+  }
+  renderVals() {
+    var self = this;
+    var filter = this.state.filter;
+    var GREEN = { avBg: '#E3F1EC', avFg: '#0F6E5C' };
+    var BLUE = { avBg: '#E4ECF7', avFg: '#1D4E89' };
+    var AMBER = { avBg: '#FBEFDF', avFg: '#7A3E06' };
+    function tx(o, kind) { return Object.assign({ href: 'Detalle.dc.html', hasTag: false, tag: '', tagBg: '', tagFg: '', amountColor: '#15181E', strike: 'none', hasOrig: false, orig: '', kind: kind }, o); }
+    var all = [
+      { title: 'Hoy, sábado 21', total: 'S/ 38.40', items: [
+        tx(Object.assign({ initial: 'R', merchant: 'Rappi', meta: '1:15 p. m. · Restaurantes y delivery · ••4321', amount: 'S/ 32.40' }, GREEN), 'compra'),
+        tx(Object.assign({ initial: 'T', merchant: 'Tambo', meta: '9:02 a. m. · Tiendas de conveniencia · ••4321', amount: 'S/ 6.00' }, GREEN), 'compra')
+      ]},
+      { title: 'Ayer, viernes 20', total: 'S/ 73.00', items: [
+        tx(Object.assign({ initial: '!', merchant: 'Correo de BCP', meta: '7:40 p. m. · No se pudo leer el monto', amount: 'Revisar', href: 'Revisar.dc.html', hasTag: false, amountColor: '#7A3E06' }, AMBER), 'revisar'),
+        tx(Object.assign({ initial: 'U', merchant: 'Uber', meta: '11:48 p. m. · Transporte · ••4321', amount: 'S/ 12.50' }, GREEN), 'compra'),
+        tx(Object.assign({ initial: 'W', merchant: 'Wong', meta: '6:20 p. m. · Supermercado · ••4321', amount: 'S/ 48.50' }, GREEN), 'compra'),
+        tx(Object.assign({ initial: 'E', merchant: 'Menú almuerzo', meta: '1:00 p. m. · Restaurantes · Efectivo', amount: 'S/ 12.00', hasTag: true, tag: 'Manual', tagBg: '#EEF0EC', tagFg: '#3F4550' }, GREEN), 'compra')
+      ]},
+      { title: 'Martes 17', total: 'S/ 150.00', items: [
+        tx(Object.assign({ initial: 'S', merchant: 'Steam', meta: '8:30 p. m. · Entretenimiento · TC 3.750', amount: 'S/ 150.00', hasOrig: true, orig: 'US$ 40.00' }, GREEN), 'compra')
+      ]},
+      { title: 'Lunes 16', total: 'S/ 41.00', items: [
+        tx(Object.assign({ initial: 'M', merchant: 'María Ficticia L.', meta: '1:41 a. m. · Plin · Cuenta Simple ••8765', amount: 'S/ 23.90', hasTag: true, tag: 'A persona', tagBg: '#E4ECF7', tagFg: '#1D4E89' }, BLUE), 'persona'),
+        tx(Object.assign({ initial: 'N', merchant: 'Netflix', meta: '8:00 a. m. · Suscripciones · ••4321', amount: 'S/ 17.10' }, GREEN), 'compra'),
+        tx(Object.assign({ initial: 'P', merchant: 'Pago tarjeta de crédito', meta: '9:15 a. m. · No cuenta como gasto', amount: 'S/ 850.00', hasTag: true, tag: 'Excluido', tagBg: '#EEF0EC', tagFg: '#3F4550', amountColor: '#5B6270', strike: 'line-through' }, { avBg: '#EEF0EC', avFg: '#3F4550' }), 'excluido')
+      ]}
+    ];
+    var groups = all.map(function (g) {
+      var items = g.items.filter(function (t) {
+        if (filter === 'todo') return true;
+        return t.kind === filter;
+      });
+      return { title: g.title, total: g.total, items: items, show: items.length > 0 };
+    }).filter(function (g) { return g.show; });
+    var defs = [['todo', 'Todo'], ['compra', 'Compras'], ['persona', 'A personas'], ['revisar', 'Por revisar (1)']];
+    var chips = defs.map(function (d) {
+      var on = d[0] === filter;
+      return {
+        label: d[1], pressed: on ? 'true' : 'false',
+        bg: on ? '#15181E' : '#FFFFFF', fg: on ? '#FFFFFF' : '#15181E', border: on ? '#15181E' : '#E1E4E0',
+        pick: function () { self.setState({ filter: d[0] }); }
+      };
+    });
+    return { chips: chips, groups: groups };
+  }
+}
+</script>
+</body>
+</html>

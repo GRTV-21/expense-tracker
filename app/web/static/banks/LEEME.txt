@@ -1,0 +1,15 @@
+Iconos de bancos (botones de Movimientos)
+=========================================
+Cada icono se muestra recortado en un circulo. Usa imagenes CUADRADAS (96x96 px o mas), con el
+fondo del color del banco hasta los bordes.
+
+- Cambiar uno: reemplaza el archivo conservando el nombre.
+- Agregar uno: guarda un archivo con el nombre del banco en minusculas, solo letras y numeros
+  (BCP -> bcp.png, Caja Arequipa -> cajaarequipa.png, Yape / Plin -> yapeplin.png).
+- Formatos: .svg .png .webp .jpg. No hace falta tocar codigo ni reiniciar: recarga la pagina
+  (en el telefono, cierra y abre la app).
+- Si no hay archivo, el boton muestra las siglas del banco.
+
+Los .svg de aqui los genera scripts/make_bank_icons.py a partir de los logos en originales/
+(Wikimedia Commons). Los logos son marcas registradas de sus bancos; se usan solo para identificar
+cada banco en una app personal. efectivo.svg es un dibujo propio.

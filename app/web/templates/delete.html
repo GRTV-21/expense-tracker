@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macros.html" import back_link, warn_icon %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+{{ back_link('/accounts', t.settings_title) }}
+<div class="stack-s">
+  <h1>{{ t.delete_title }}</h1>
+  <p class="lead">{{ t.delete_lead }}</p>
+</div>
+
+<section class="card">
+  <h2 class="plain">{{ t.delete_what }}</h2>
+  <ul class="plain-list">
+    <li>{{ t.delete_movements.format(n=data.transactions, manual=data.manual) }}</li>
+    <li>{{ t.delete_accounts.format(n=data.accounts | length) }}
+      {% if data.accounts %}<span class="xs muted">{{ data.accounts | map(attribute='email') | join(', ') }}</span>{% endif %}</li>
+    <li>{{ t.delete_rules.format(n=data.rules) }}</li>
+  </ul>
+  <h2 class="plain">{{ t.delete_not }}</h2>
+  <ul class="plain-list muted">
+    <li>{{ t.delete_not_gmail }}</li>
+    <li>{{ t.delete_not_bank }}</li>
+    <li>{{ t.delete_not_back }}</li>
+  </ul>
+</section>
+
+{% if is_owner %}
+  <div class="banner info top"><span>{{ t.delete_owner }}</span></div>
+{% endif %}
+
+{% if data.transactions %}
+  <a class="btn secondary block" href="/settings/export.csv" download>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>{{ t.delete_export_first }}</a>
+{% endif %}
+
+<form method="post" action="/settings/delete" class="card" id="delete-form">
+  <div class="field">
+    <label for="confirm">{{ t.delete_confirm_label.format(word=word) }}</label>
+    <input id="confirm" name="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false"
+           aria-describedby="confirm-error" {% if error %}aria-invalid="true"{% endif %}>
+    <p class="field-error" id="confirm-error" {% if not error %}hidden{% endif %}>{{ warn_icon() }}<span>{{ error }}</span></p>
+  </div>
+  <button class="btn danger block" type="submit" id="delete-button" data-word="{{ word }}">{{ t.delete_button }}</button>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  // The button only works once the word is typed (the server checks it too).
+  var input = document.getElementById("confirm"), button = document.getElementById("delete-button");
+  function update() { button.disabled = input.value.trim().toUpperCase() !== button.dataset.word; }
+  input.addEventListener("input", update);
+  update();
+})();
+</script>
+{% endblock %}

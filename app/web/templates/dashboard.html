@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_macros.html" import totals, tx_row, sync_pill, warn_icon, card_short, budget_card, limit_row, other_row %}
+{% block content %}
+
+<div class="hello">
+  <div class="stack-s" style="gap: 4px">
+    <span class="date">{{ today | header_date }}</span>
+    <h1>{{ t.hello.format(name=first_name) if first_name else t.hello_plain }}</h1>
+  </div>
+  <div class="hide-wide">{{ sync_pill(sync_label, sync.running) }}</div>
+</div>
+
+{% if d.needs_review %}
+  <a class="banner warn" href="/review">{{ warn_icon() }}<span>{{ t.unreadable_banner.format(n=d.needs_review) }}</span><span class="strong" style="flex: none">{{ t.review_link }}</span></a>
+{% endif %}
+{% for a in accounts if a.status == 'needs_reauth' %}
+  <a class="banner warn" href="{{ reconnect_url(a) }}">{{ warn_icon() }}<span>{{ a.email }}: {{ t.expired_access }}</span><span class="strong" style="flex: none">{{ t.reconnect }}</span></a>
+{% endfor %}
+{% if d.month.unconverted_usd %}
+  <div class="banner info"><span>{{ t.unconverted_hint }}</span></div>
+{% endif %}
+
+<div class="home-grid">
+  <div class="stack">
+    {% if budget and budget.forecast %}
+      {{ budget_card(budget, badges) }}
+    {% elif budget %}
+      <section class="card">
+        <div class="row-between base"><h2>{{ t.budget_limits_title }}</h2><a class="small strong" href="/budget">{{ t.budget_details }}</a></div>
+        {% set shown, other = budget.home_limits %}
+        <div class="limit-list">{% for line in shown %}{{ limit_row(line) }}{% endfor %}{% if other %}{{ other_row(other) }}{% endif %}</div>
+        <p class="xs muted">{{ t.budget_only_cats }}</p>
+      </section>
+    {% else %}
+      <a class="banner" href="/budget"><span>{{ t.budget_create }}</span><span class="strong" style="flex: none; color: var(--accent)">{{ t.budget_create_link }}</span></a>
+    {% endif %}
+    <div class="tiles">
+      <div class="tile"><span class="label">{{ t.today }}</span><span class="value">{{ totals(d.today) }}</span>
+        <span class="sub">{{ d.today.count }} {{ t.movements }}</span></div>
+      <div class="tile"><span class="label">{{ t.this_week }}</span><span class="value">{{ totals(d.week) }}</span>
+        <span class="sub">{{ t.since_monday }}</span></div>
+      <div class="tile"><span class="label">{{ t.this_month }}</span><span class="value">{{ totals(d.month) }}</span>
+        <span class="sub">{{ t.since_first }}</span></div>
+    </div>
+
+    <section class="card">
+      <div class="row-between base">
+        <h2>{{ t.daily_chart_short }}</h2>
+        <span class="xs muted">{{ t.last_14_days }}</span>
+      </div>
+      <div class="bars-chart" role="img" aria-label="{{ t.daily_chart_short }}, {{ t.last_14_days }}">
+        {% if d.daily_average %}
+        <div class="avg" style="bottom: {{ d.average_height | round(1) }}%"><span>{{ t.average.format(amount=(d.daily_average | money('PEN'))) }}</span></div>
+        {% endif %}
+        {% for bar in d.bars %}
+          <div class="bar {% if bar.is_today %}today{% endif %}" style="height: {{ bar.height | round(1) }}%" title="{{ bar.day | day }}: {{ bar.total.pen | money('PEN') }}"></div>
+        {% endfor %}
+      </div>
+      <div class="bars-days" aria-hidden="true">
+        {% for bar in d.bars %}<span>{{ bar.day.day }}</span>{% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="row-between base">
+        <h2>{{ t.by_category_short }}</h2>
+        <span class="xs muted">{{ month_name }}</span>
+      </div>
+      {% for name, tot, width in cats_top %}
+        <div class="cat-row">
+          <div class="row-between"><span>{{ name | cat }}</span><span class="strong num">{{ totals(tot) }}</span></div>
+          <div class="meter"><div style="width: {{ width | round(1) }}%"></div></div>
+        </div>
+      {% else %}
+        <p class="muted">{{ t.no_data }}</p>
+      {% endfor %}
+      {% if cats_rest %}
+        <div class="cat-row">
+          <div class="row-between"><span>{{ t.other_categories.format(n=cats_rest.n) }}</span><span class="strong num">{{ cats_rest.total | money('PEN') }}</span></div>
+          <div class="meter"><div style="width: {{ cats_rest.width | round(1) }}%"></div></div>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card tight">
+      <div class="row-between base" style="margin-bottom: 6px">
+        <h2>{{ t.recent }}</h2>
+        <a class="small strong" href="/transactions">{{ t.see_all }}</a>
+      </div>
+      {% for tx in d.recent %}
+        {{ tx_row(tx, (tx.occurred_at | when) ~ ' · ' ~ (tx.source if not tx.is_manual else '') ~ (' ' if not tx.is_manual else '') ~ card_short(tx), notes.get(tx.id, '')) }}
+      {% else %}
+        <p class="muted" style="padding: 10px 0">{{ t.no_data }}</p>
+      {% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

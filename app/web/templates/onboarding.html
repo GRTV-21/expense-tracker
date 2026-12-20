@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import steps, back_link %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+{{ back_link('/accounts', t.back_plain) }}
+{{ steps(2, account.email) }}
+<div class="stack-s">
+  <h1>{{ t.banks_title }}</h1>
+  <p class="lead">{{ t.banks_lead }}</p>
+</div>
+
+<form method="post" action="/accounts/{{ account.id }}/onboarding" class="stack">
+  <div class="bank-grid">
+    {% for bank in banks %}
+      <label class="bank-card">
+        <input type="checkbox" name="banks" value="{{ bank }}" {% if bank in chosen or not chosen %}checked{% endif %}>
+        <span><strong>{{ bank }}</strong><span class="xs muted">{{ t.kind_wallet if 'Plin' in bank or 'Yape' in bank else t.kind_bank }}</span></span>
+      </label>
+    {% endfor %}
+  </div>
+  <label class="toggle-row check-row">
+    <input type="checkbox" name="scan_all" value="true">
+    <span><span class="strong">{{ t.scan_all_title }}</span><span class="xs muted">{{ t.scan_all_help }}</span></span>
+  </label>
+  <div class="banner info top"><span>{{ t.tip_html | safe }}</span></div>
+  <button class="btn block" type="submit">{{ t.search_emails }}</button>
+</form>
+{% endblock %}

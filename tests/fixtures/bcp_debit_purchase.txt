@@ -1,0 +1,15 @@
+Hola Juan Prueba,
+
+Realizaste un consumo de S/ 4.00 con tu Tarjeta de Débito BCP en IZI*TAMBO DELCA*0010392.
+
+Por tu seguridad, te enviamos los datos de tu operación.
+
+Monto
+Total del consumo                S/ 4.00
+
+Datos de la operación
+Operación realizada              Consumo Tarjeta de Débito
+Fecha y hora                     18 de noviembre de 2026 - 08:16 PM
+Número de Tarjeta de Débito      ************4321
+Empresa                          IZI*TAMBO DELCA*0010392
+Número de operación              111222

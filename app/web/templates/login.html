@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<section class="card login">
+  <img src="/static/icons/icon-192.png" alt="" width="72" height="72">
+  <h1>{{ t.login_title }}</h1>
+  <div class="login-buttons">
+    <a class="btn" href="/login/start">{{ t.login_button }}</a>
+    <a class="btn secondary" href="/login/microsoft">{{ t.login_microsoft }}
+      <span class="xs muted">{{ t.login_microsoft_hint }}</span></a>
+  </div>
+  <p class="small muted">{{ t.login_help }}</p>
+</section>
+<p class="small muted center-text">{{ t.install_tip }}</p>
+{% endblock %}
